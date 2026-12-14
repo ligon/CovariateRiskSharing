@@ -18,6 +18,7 @@
 #   make setup          : Bootstraps the environment (Conda env -> Poetry -> .venv).
 #   make results        : Generates all tables and statistical output.
 #   make figures        : Generates all plots (PNG/PDF).
+#   make release-current: Preview publication of the tagged library refresh.
 #   make docker-run     : Runs the entire analysis inside a pristine Docker container.
 #   make docker-debug   : Shell into the Docker container to poke around.
 #   make archive        : Bundles code, data, and PDF for archival deposit.
@@ -962,6 +963,15 @@ archive: risk-sharing-results.pdf $(PYPPETEER_STAMP) $(LSMS_LIBRARY_UGANDA_PARQU
 	@echo "✅ Archive created at dist/$(ARCHIVE_NAME).zip"
 
 # * Release snapshot
+.PHONY: release-current
+release-current: export PUBLIC_REMOTE ?= $(shell git remote get-url --push public 2>/dev/null)
+release-current:
+ifeq ($(origin PUBLISH):$(PUBLISH),command line:1)
+	@python3 scripts/release_current.py --publish
+else
+	@python3 scripts/release_current.py
+endif
+
 release-snapshot:
 	@echo "📸 Creating a 'results' snapshot branch..."
 	@if [ -n "$$(git status --porcelain)" ]; then \
@@ -1005,8 +1015,6 @@ release-public-master:
 
 
 # * Project Management
-PUBLIC_REMOTE ?= $(shell git -C $(CURDIR) config --get remote.public.url 2>/dev/null)
-
 README.md: README.org
 	@$(MAKE) --no-print-directory build/benchmarks.org
 	@emacs --batch \
