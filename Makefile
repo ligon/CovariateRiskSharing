@@ -68,7 +68,34 @@ else
 endif
 # ** Paths & Environment
 # Use := for immediate expansion (faster) where possible
+LIBS ?= archived
+W_ESTIMATOR ?= default
+ifneq ($(LIBS),archived)
+ifneq ($(LIBS),current)
+$(error LIBS must be archived or current)
+endif
+endif
+ifeq ($(LIBS),current)
+export CHROMIUM_EXECUTABLE ?=
+export LIBS W_ESTIMATOR
+ifneq ($(W_ESTIMATOR),default)
+ifneq ($(W_ESTIMATOR),legacy)
+$(error W_ESTIMATOR must be default or legacy)
+endif
+endif
+VENV_DIR := $(CURDIR)/.venv-current
+ENV_STAMP := $(VENV_DIR)/.ready
+SETUP_PREREQS := $(ENV_STAMP) check_setup_sanity
+export LSMS_DATA_DIR ?= $(CURDIR)/build/var/lsms-current
+export PYTHONPATH := $(CURDIR)$(if $(PYTHONPATH),:$(PYTHONPATH))
+else
+ifneq ($(W_ESTIMATOR),default)
+$(error W_ESTIMATOR requires LIBS=current)
+endif
 VENV_DIR := $(CURDIR)/.venv
+ENV_STAMP := .venv/pyvenv.cfg
+SYSTEM_ENV_READY := conda-env-ready
+endif
 export PATH := $(VENV_DIR)/bin:$(PATH)
 export POETRY_VIRTUALENVS_IN_PROJECT=true
 
@@ -164,7 +191,14 @@ export MAMBA_ROOT_PREFIX := $(MICROMAMBA_ROOT_PREFIX)
 
 POETRY_BIN  := $(CURDIR)/.venv/bin/poetry
 POETRY_CMD  ?= $(POETRY_BIN)
-VENV_PYTHON := $(CURDIR)/.venv/bin/python
+VENV_PYTHON := $(VENV_DIR)/bin/python
+ifeq ($(LIBS),current)
+RUN_PYTHON := $(VENV_PYTHON)
+INSTALL_BROWSER := $(VENV_DIR)/bin/pyppeteer-install
+else
+RUN_PYTHON := $(POETRY_CMD) run python
+INSTALL_BROWSER := $(POETRY_CMD) run pyppeteer-install
+endif
 export PYTHON_CMD := $(VENV_PYTHON)
 
 # ** Solver Detection Macro
@@ -241,7 +275,7 @@ micromamba-bootstrap:
 # Notice conditioning on 
 setup: $(SETUP_PREREQS) | src_code
 
-env_ready: .venv/pyvenv.cfg submodules $(BUILD_DIRS)
+env_ready: $(ENV_STAMP) submodules $(BUILD_DIRS)
 
 check_setup_sanity:
 	@# 1. Check if the venv exists
@@ -255,6 +289,14 @@ check_setup_sanity:
 
 clean_env:
 	-rm -rf .venv
+
+ifeq ($(LIBS),current)
+$(ENV_STAMP): requirements-current.txt
+	@test -x "$(VENV_PYTHON)" || python3 -m venv "$(VENV_DIR)"
+	$(VENV_PYTHON) -m pip install -r $<
+	$(VENV_PYTHON) -m pip check
+	touch $@
+endif
 
 .venv/pyvenv.cfg: pyproject.toml poetry.lock | submodules conda-env-ready $(POETRY_BIN)
 	@if ! git ls-files --error-unmatch poetry.lock >/dev/null 2>&1; then \
@@ -395,7 +437,9 @@ LSMS_LIBRARY_UGANDA_DIR := $(LSMS_LIBRARY_COUNTRIES_DIR)/Uganda
 
 # Guard against running git inside Docker
 submodules:
-ifdef ARCHIVE_MODE
+ifeq ($(LIBS),current)
+	@echo "Using the published LSMS Library wheel."
+else ifdef ARCHIVE_MODE
 	@echo "ARCHIVE_MODE=1: Skipping git submodule update (vendored data expected)."
 else ifndef IN_DOCKER
 	@git submodule update --init --recursive --depth 1 $(LSMS_LIBRARY_SUBMODULE)
@@ -426,7 +470,7 @@ $(LSMS_ISA_PLOT_DATA): $(LSMS_ISA_DATA_ZIP)
 
 $(LSMS_ISA_PARQUET): $(LSMS_ISA_PLOT_DATA) | src_code env_ready
 	@mkdir -p $(dir $@)
-	@$(POETRY_CMD) run python src/shock_maps/data_cleaning.py --input $(LSMS_ISA_PLOT_DATA) --output $@
+	@$(RUN_PYTHON) src/shock_maps/data_cleaning.py --input $(LSMS_ISA_PLOT_DATA) --output $@
 
 # LSMS Library Parquet Materialization
 LSMS_LIBRARY_UGANDA_PARQUET_REL := \
@@ -448,6 +492,9 @@ LSMS_LIBRARY_UGANDA_PARQUET_REL := \
 	var/shocks.parquet
 
 LSMS_LIBRARY_UGANDA_PARQUETS = $(addprefix $(LSMS_LIBRARY_UGANDA_DIR)/,$(LSMS_LIBRARY_UGANDA_PARQUET_REL))
+ifneq ($(LIBS),current)
+UGANDA_BUILD_INPUTS = $(LSMS_LIBRARY_UGANDA_PARQUETS)
+endif
 
 $(LSMS_LIBRARY_UGANDA_DIR)/var/%.parquet: | submodules .venv/pyvenv.cfg
 	@echo "Materializing Uganda table $* via LSMS_Library (DVC)."
@@ -515,6 +562,28 @@ clean_src:
 # * Analysis & Results
 # -----------------------------------------------------------------------------
 REGRESSION := build/var/uganda_preferred.rgsn
+ifeq ($(LIBS),current)
+.PHONY: compare-welfare
+compare-welfare: src/uganda_preferred.py | $(ENV_STAMP) build/var
+	$(RUN_PYTHON) $< --compare-welfare
+
+# A saved fit contains w. Reusing it would silently ignore a new estimator.
+.PHONY: check-fit
+check-fit: | build/var
+	@profile="$(W_ESTIMATOR) $$(sha256sum requirements-current.txt)"; \
+	stamp=build/var/current-fit; \
+	if test -f "$$stamp"; then \
+	    test "$$(cat "$$stamp")" = "$$profile" || { echo "Use a fresh checkout for each estimator and release." >&2; exit 1; }; \
+	elif test -e "$(REGRESSION)" || test -e build/var/shocks.parquet; then \
+	    echo "Unmarked cache. Use a fresh checkout." >&2; exit 1; \
+	else printf '%s\n' "$$profile" > "$$stamp"; fi
+
+$(REGRESSION): | check-fit
+SHOCKS_READY := build/var/shocks.parquet
+$(SHOCKS_READY): | check-fit
+$(SHOCKS_READY): src/shocks.py | $(ENV_STAMP) build/var
+	$(RUN_PYTHON) $< > log/shocks.log 2>&1
+endif
 
 # ** File Lists
 RESULTS := build/results/attrition.org build/results/household_characteristics.org \
@@ -538,25 +607,25 @@ FIGURES := build/results/figures/beta_estimates.png build/results/figures/w_by_y
            build/results/figures/LSMS-ISA/shock_spacfs.png
 
 HEAVY_OUTPUTS := build/results/between_variance.org \
-	results/figures/LSMS-ISA/shock_spacfs.png
+	build/results/figures/LSMS-ISA/shock_spacfs.png
 
 # ** Main Targets
 .PHONY: all _all results figures clean_results
 
-all: conda-env-ready seed_notice benchmark_init setup
+all: $(SYSTEM_ENV_READY) seed_notice benchmark_init setup
 	@echo "🚀 Build System Ready. Checking artifacts..."
 	@$(MAKE) _all
 	@$(MAKE) benchmark_summary
 	@echo "✅ Build Complete: All targets are up-to-date."
 
-_all: .venv/pyvenv.cfg build/var/uganda_preferred.rgsn figures results risk-sharing-results.pdf
+_all: $(ENV_STAMP) build/var/uganda_preferred.rgsn figures results risk-sharing-results.pdf
 
-results: | .venv/pyvenv.cfg $(REGRESSION) $(BUILD_DIRS)
+results: | $(ENV_STAMP) $(REGRESSION) $(SHOCKS_READY) $(BUILD_DIRS)
 	@$(MAKE) _results
 
 _results: $(RESULTS)
 
-figures: | .venv/pyvenv.cfg $(REGRESSION) build/results/figures
+figures: | $(ENV_STAMP) $(REGRESSION) $(SHOCKS_READY) build/results/figures
 	@$(MAKE) _figures
 
 _figures: $(FIGURES)
@@ -568,7 +637,7 @@ clean_results:
 	fi
 
 # ** Demand Estimation
-build/var/uganda_preferred.rgsn: src/uganda_preferred.py $(LSMS_LIBRARY_UGANDA_PARQUETS) | .venv/pyvenv.cfg build/var 
+build/var/uganda_preferred.rgsn: src/uganda_preferred.py $(UGANDA_BUILD_INPUTS) | $(ENV_STAMP) build/var
 	@echo "* Building $@"
 	@mkdir -p log
 	@bash -o pipefail -c '$(VENV_PYTHON) $< 2>&1 | tee $(patsubst src/%.py,log/%.log,$<) >&2'
@@ -578,52 +647,64 @@ build/var/uganda_preferred.rgsn: src/uganda_preferred.py $(LSMS_LIBRARY_UGANDA_P
 
 build_heavy_data: $(HEAVY_OUTPUTS)
 
-results/between_variance.org: $(REGRESSION) | src_code env_ready
+build/results/between_variance.org: $(REGRESSION) | src_code env_ready $(SHOCKS_READY)
 	@echo "* Building $@"
 	@bash -euo pipefail -c '\
-                $(HEAVY_LAUNCHER) $(POETRY_CMD) run python src/between_variance.py \
+                $(HEAVY_LAUNCHER) $(RUN_PYTHON) src/between_variance.py \
                 | grep -v "^make" \
                 | grep -v "^Issue with" \
                 | grep -v "^[0-9]\{4\}-[0-9]\{2\}$$" \
-                > build/results/between_variance.org 2>/dev/null'
+                > "$@.tmp" && mv "$@.tmp" "$@"'
 
-results/figures/LSMS-ISA/shock_spacfs.png:
+results/figures/LSMS-ISA/shock_spacfs.png: build/results/figures/LSMS-ISA/shock_spacfs.png
+
+build/results/figures/LSMS-ISA/shock_spacfs.png: | env_ready
 	@echo "* Building $@"
 	@$(MAKE) -f Makefile_spacf LAUNCHER="$(HEAVY_LAUNCHER)"
 
 # ** Python Script Rules (tables & figures)
-results/%.org: src/%.py $(REGRESSION) | .venv/pyvenv.cfg 
+build/results/%.org: src/%.py $(REGRESSION) | $(ENV_STAMP) build/results $(SHOCKS_READY)
 	@echo "* Building $@"
-	@bash -euo pipefail -c '$(POETRY_CMD) run python "$<" | grep -v "^make" > "$@"'
+	@bash -euo pipefail -c '$(RUN_PYTHON) "$<" | grep -v "^make" > "$@.tmp" && mv "$@.tmp" "$@"'
 
-results/figures/%.png: src/%.py $(REGRESSION) | .venv/pyvenv.cfg 
+results/%.org: build/results/%.org ;
+
+build/results/figures/%.png: src/%.py $(REGRESSION) | $(ENV_STAMP) build/results/figures $(SHOCKS_READY)
 	@echo "* Building $@"
-	$(POETRY_CMD) run python $< > $(patsubst src/%.py,log/%.log,$<)
+	$(RUN_PYTHON) $< > $(patsubst src/%.py,log/%.log,$<)
 	@echo "$@ log written to $(patsubst src/%.py,log/%.log,$<)."
+
+results/figures/%.png: build/results/figures/%.png ;
 
 # ** Pyppeteer
 PYPPETEER_HOME ?= $(abspath var/pyppeteer)
 export PYPPETEER_HOME
+ifneq ($(CHROMIUM_EXECUTABLE),)
+PYPPETEER_STAMP := $(CHROMIUM_EXECUTABLE)
+else
 PYPPETEER_STAMP := $(PYPPETEER_HOME)/.chromium_ready
+endif
 pyppeteer-browser: $(PYPPETEER_STAMP)
 
-$(PYPPETEER_STAMP): .venv/pyvenv.cfg
+ifeq ($(CHROMIUM_EXECUTABLE),)
+$(PYPPETEER_STAMP): $(ENV_STAMP)
 	@if [ -n "$(ARCHIVE_MODE)" ] && [ ! -f "$@" ]; then \
 		echo "ARCHIVE_MODE=1: expected cached pyppeteer at $(PYPPETEER_HOME). Run 'make downloads' on a networked machine and copy var/pyppeteer." >&2; \
 		exit 1; \
 	fi
 	@echo "==> Ensuring pyppeteer Chromium assets in $(PYPPETEER_HOME)"
 	@mkdir -p $(PYPPETEER_HOME)
-	@PYPPETEER_HOME=$(PYPPETEER_HOME) $(POETRY_CMD) run pyppeteer-install
+	@PYPPETEER_HOME=$(PYPPETEER_HOME) $(INSTALL_BROWSER)
 	@touch $@
+endif
 # ** LSMS-ISA Incidence Maps
 # This rule handles the specific arguments for rendering shock maps
-results/figures/LSMS-ISA/%_incidence.png: $(LSMS_ISA_PARQUET) | src_code env_ready
+build/results/figures/LSMS-ISA/%_incidence.png: $(LSMS_ISA_PARQUET) | src_code env_ready $(PYPPETEER_STAMP)
 	@echo "* Building $@"
 	@bash -euo pipefail -c '\
                 mkdir -p "$(dir $@)" && \
                 base="$*" && shock=$${base%_incidence} && \
-                $(POETRY_CMD) run python src/shock_maps/render_shock_incidence.py \
+                $(RUN_PYTHON) src/shock_maps/render_shock_incidence.py \
                         --data "$(LSMS_ISA_PARQUET)" \
                         --shocks "$$shock" \
                         --output-dir "$(dir $@)" \
@@ -632,9 +713,13 @@ results/figures/LSMS-ISA/%_incidence.png: $(LSMS_ISA_PARQUET) | src_code env_rea
 # * Paper & PDF Generation
 # -----------------------------------------------------------------------------
 build/risk-sharing-results.pdf: build/risk-sharing-results.tex 
+ifeq ($(LIBS),current)
+	cd build && for run in 1 2 3; do pdflatex -halt-on-error -interaction=nonstopmode $(notdir $<) || exit; done
+else
 	@set -e; \
 	$(FIND_ENV_SOLVER); \
 	$$solver run -n $(CONDA_ENV_NAME) bash -c 'cd build && for run in 1 2 3; do echo \"pdflatex pass $$run\"; pdflatex -halt-on-error -interaction=nonstopmode $(notdir $<); done'
+endif
 
 build/risk-sharing-results.tex: build/risk-sharing-results.org build/org-export-helpers.el results figures
 	cd build && emacs --batch -Q \
@@ -763,7 +848,7 @@ benchmark_summary:
 		echo ""; \
 		echo "==> Benchmark Summary"; \
 		echo "==========================================="; \
-		$(POETRY_CMD) run python scripts/summarize_benchmarks.py --input $(BENCHMARK_FILE) --output $(BENCHMARK_SUMMARY); \
+		$(RUN_PYTHON) scripts/summarize_benchmarks.py --input $(BENCHMARK_FILE) --output $(BENCHMARK_SUMMARY); \
 		cat $(BENCHMARK_SUMMARY); \
 		echo "==========================================="; \
 		echo "System info saved to: $(BENCHMARK_SYSTEM_FILE)"; \
@@ -944,7 +1029,10 @@ clean_all: clean clean_env
 # It's sometimes useful to get all our downloads done at once.
 # For example, on a cluster where not all nodes have internet access.
 .PHONY: downloads
-ifeq ($(ARCHIVE_MODE),1)
+ifeq ($(LIBS),current)
+downloads: $(ENV_STAMP) $(LSMS_ISA_PLOT_DATA) $(PYPPETEER_STAMP)
+	@echo "Plot data and browser ready. The LSMS Library fetches Uganda inputs on first use."
+else ifeq ($(ARCHIVE_MODE),1)
 downloads: .venv/pyvenv.cfg $(PYPPETEER_STAMP)
 	@missing=0; \
 	for f in $(LSMS_LIBRARY_UGANDA_PARQUETS); do \

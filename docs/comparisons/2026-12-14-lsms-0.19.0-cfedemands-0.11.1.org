@@ -1,0 +1,246 @@
+#+title: Welfare estimates for Uganda with LSMS Library 0.19.0 and CFEDemands 0.11.1
+#+date: 2026-12-14
+
+* Status
+
+We compared all nine tables and fourteen figures in each run against the published results.
+The annual results for covariate shocks survive the change in welfare estimator.
+The one-way monthly regressions are more sensitive to the choice of estimator.
+
+* Welfare
+
+Changing the estimator moves some households appreciably even though the correlation between the two estimates of welfare is 0.99254.
+We have 22,738 household-period observations in each fit.
+After standardizing each series as in the shock regressions, the median absolute difference is 0.069 standard deviations and the root mean square difference is 0.122.
+For 1,131 observations the absolute difference exceeds a quarter of a standard deviation.
+For 73 it exceeds half a standard deviation.
+The largest difference is 0.896.
+
+The comparison holds fixed log expenditures, household characteristics and all 44 estimated loadings.
+With CFEDemands 0.11.1 the default fit estimates household welfare and item effects jointly within each market and period.
+The legacy fit uses a common intercept after removing item means.
+These procedures agree when households report the same goods, but removing the mean for each good needn't remove the same component of welfare when different households report different goods.
+
+We can distinguish the change in estimator from the change in the library.
+With the legacy estimator, going from CFEDemands 0.10.0 to 0.11.1 changes standardized welfare by less than \(4\times 10^{-12}\) in every observation.
+Within 0.11.1 the two legacy solvers give the same correlation, root mean square difference and maximum absolute difference to twelve decimal places when compared with the joint estimator.
+
+* Shocks in the preceding twelve months
+
+The joint estimator makes little difference to the estimated effects of drought, floods and pests.
+The largest change among these three coefficients is 0.002, for drought.
+The largest change in the table is 0.012, for the death of an earner.
+No significance classification changes.
+The columns for log expenditures are identical across the three new runs.
+
+#+name: tab:annual-welfare
+#+caption: Effects on standardized welfare with standard errors in parentheses. The 0.10.0 estimates agree with the 0.11.1 legacy column at the precision shown.
+| Shock              | Published      | 0.11.1 legacy  | 0.11.1 joint   |
+|--------------------+----------------+----------------+----------------|
+| Drought            | 0.010 (0.015)  | 0.008 (0.015)  | 0.006 (0.015)  |
+| Floods             | 0.035 (0.034)  | 0.022 (0.033)  | 0.022 (0.034)  |
+| Pests              | 0.041 (0.034)  | 0.037 (0.035)  | 0.038 (0.035)  |
+| Prices             | -0.043 (0.038) | -0.040 (0.038) | -0.037 (0.038) |
+| Health             | -0.059 (0.024) | -0.060 (0.025) | -0.053 (0.025) |
+| Theft              | 0.021 (0.033)  | 0.034 (0.033)  | 0.034 (0.033)  |
+| Death of earner    | 0.031 (0.089)  | 0.005 (0.091)  | 0.017 (0.090)  |
+| Death (non-earner) | 0.021 (0.050)  | 0.004 (0.050)  | 0.011 (0.050)  |
+| Income             | 0.050 (0.007)  | 0.053 (0.006)  | 0.056 (0.006)  |
+
+* How recent was the shock?
+
+In the two-way regression of welfare on the combined covariate shocks, all thirteen 95 percent confidence intervals cover zero with either estimator.
+For log expenditures the intervals exclude zero at every horizon from three through twelve months.
+Both findings agree with the paper.
+The largest change in a welfare coefficient on switching to joint estimation is 0.0148 standard deviations.
+
+Dropping the market-year effects makes the choice of estimator more consequential.
+With household effects alone the estimated effects on welfare are negative at all thirteen horizons with either estimator.
+The legacy confidence intervals exclude zero at seven, eleven and twelve months, the joint interval only at twelve months.
+The largest change is 0.0177 standard deviations.
+Neither specification changes the estimated effects on log expenditures when we switch welfare estimators.
+
+For individual shocks, switching estimators changes 52 of the 104 printed welfare coefficients and eight standard errors.
+The largest coefficient change is 0.03, from 0.04 to 0.07 for adverse prices within one month.
+The largest standard error change is 0.05, from 0.44 to 0.49 for the death of an earner in the interview month.
+Only health within eleven months changes significance category.
+The estimate goes from -0.05 (significant at five percent) to -0.04 (significant at ten percent).
+
+The discussion in =Text/risk-sharing.org= counts four positive, significant welfare coefficients among the 52 covariate shock coefficients at five percent.
+The second panel of the published =by_month.org= has four significant coefficients, two positive and two negative.
+The two positive effects, floods within four months (0.12) and pests within five (0.10), lose significance in the first refresh (both 0.08).
+They remain insignificant with joint estimation (0.08 and 0.09).
+Only drought and adverse prices in the interview month remain significant, both negative.
+The count of positive significant expenditure coefficients rises from 42 to 43 of 52 in all three runs.
+
+* Comparison with the published tables
+
+The published source pins the LSMS Library submodule at =210a4fa= and its Poetry lock lists CFEDemands 0.8.0.
+The unverified comparison at =3b0f8e7= already specifies CFEDemands 0.10.0.
+The first step changes both the data interface and the environment relative to publication.
+We therefore cannot attribute differences from publication to LSMS Library alone.
+All nine tables agree at printed precision between the first step and 0.11.1 with the legacy estimator.
+Within 0.11.1 only the two regression tables change.
+
+#+name: tab:changes
+#+caption: Numeric entries that differ from publication, including standard errors and counts. The middle column applies to both 0.10.0 and 0.11.1 legacy. Changes in stars alone are excluded.
+| Table                                 | First and legacy | Joint   |
+|---------------------------------------+------------------+---------|
+| attrition                             | 36/36            | 36/36   |
+| household_characteristics             | 53/117           | 53/117  |
+| effects_of_different_shocks_last_year | 28/36            | 27/36   |
+| by_month                              | 161/416          | 172/416 |
+| shocks_by_round                       | 4/145            | 4/145   |
+| shocks_by_year                        | 4/81             | 4/81    |
+| between_variance                      | 68/128           | 68/128  |
+| shock_affected                        | 1/16             | 1/16    |
+| how_coped                             | 29/150           | 29/150  |
+
+The demand sample falls from 22,791 to 22,738 observations.
+The attrition counts fall by 2 to 20, with the largest change in the overlap of 2013-14 and 2019-20 (2,265 to 2,245).
+All nine household counts and 44 of 108 means and standard deviations change.
+The largest change in the latter is 0.04 for the mean number of girls in 2010-11.
+The fitted sample depends on matching expenditures, characteristics and a known region.
+The descriptive shock counts retain records with unknown region.
+
+The largest absolute changes from publication in the annual table are 0.026 for legacy and 0.014 for joint, both for the death of an earner.
+In the monthly table they are 0.06 and 0.05, respectively.
+The number of changes in significance marks is zero for the annual regressions and 22 and 23, respectively, for the monthly regressions.
+
+Four shock counts rise by one, two in 2015-16 and two in 2018-19.
+The number of households in the 2009-10 shock denominator rises by one and the pooled count goes from 24,363 to 24,364.
+The reported incidence of theft goes from one to two percent in 2011-12 and 2015-16.
+The share reporting that pests affected assets falls from 0.35 to 0.34.
+
+For between-cluster variation, 22 of 64 shares change, by at most 0.10 (floods in 2009-10).
+Of the 64 permutation probabilities, 46 change, by as much as 0.87 (theft in 2009-10, from 0.12 to 0.99).
+Six significance marks change.
+The test groups rural respondents by the survey cluster =v= in each round and uses 1,000 permutations.
+The new interface obtains both cluster and rural status from =sample()=.
+The grouping and the underlying reports matter for these comparisons.
+All three runs agree, so the choice of welfare estimator cannot account for these differences.
+
+For coping responses we compare the 150 numbers with matching row and column labels.
+The largest change is the share answering "Nothing" after drought, from 0.16 to 0.04.
+Both panels lose the row "None" and gain rows for self-employment and withdrawing children from school for wage employment.
+The adapter uses the three ranked fields =HowCoped0= through =HowCoped2= and harmonizes different encodings of the response about reducing consumption.
+The comparison cannot distinguish the contribution of the changed coding from that of revised reports.
+
+* Bootstrap standard errors
+
+The point estimates of the loadings agree across all three runs to within \(10^{-12}\).
+Their bootstrap standard errors change by as much as 0.1143 between library releases.
+The function =iqr= in =cfe/regression.py= in 0.10.0 multiplies the interquartile range by 1.3489795.
+Version 0.11.1 divides by that number, the interquartile range of a standard normal variate.
+At a common draw count this gives about 55 percent of the earlier standard error.
+Across all 44 goods and all 427 common reports, rescaling the printed standard errors accounts for the difference to within \(8\times 10^{-7}\).
+The smaller scale also affects the stopping rule.
+At tolerance 0.001 the earlier release stopped after 674 draws and both 0.11.1 runs stopped after 456.
+The two 0.11.1 runs give identical bootstrap standard errors.
+
+* Figures
+
+The published results supply PNGs.
+They do not include machine-readable series for the plots.
+For comparison with publication we use the numerical summaries in the paper where available, and report the image dimensions in pixels.
+For equally sized images we compare RGB values after decoding, excluding file metadata.
+The fraction of pixels that differ measures a change in the rendering and has no economic units.
+
+#+name: tab:plots
+#+caption: Width by height and the percentage of pixels that change on switching from legacy to joint estimation in 0.11.1.
+| Figure                              | Published | Refreshed | Changed |
+|-------------------------------------+-----------+-----------+---------|
+| beta_estimates                      | 2367x2019 | 2347x2155 |       0 |
+| w_by_year_joyplot                   | 1890x1400 | 1889x1400 |    2.67 |
+| covariate_shocks_by_month           | 1736x1298 | 1737x1298 |    3.56 |
+| covariate_shocks_by_month_one_way   | 1736x1298 | 1737x1298 |    3.72 |
+| agg_shares_and_mean_shares          | 1870x3120 | 1864x3355 |       0 |
+| shocks_and_farmgate_prices          | 2068x1173 | 2078x1173 |       0 |
+| shocks_and_relative_prices          | 1889x1440 | 1859x1439 |       0 |
+| shocks_and_level_food_quantities    | 2069x2390 | 2078x2505 |       0 |
+| shocks_and_positive_food_quantities | 2069x2369 | 2078x2486 |       0 |
+| shocks_and_log_food_quantities      | 2069x2332 | 2078x2505 |       0 |
+| drought_incidence                   |  1400x900 |  1400x900 |       0 |
+| flood_incidence                     |  1400x900 |  1400x900 |       0 |
+| pests_incidence                     |  1400x900 |  1400x900 |       0 |
+| shock_spacfs                        | 2367x2984 | 2367x2984 |       0 |
+
+The paper reports 41 demand goods.
+The refreshed classification gives 44, changing the number of rows in the plots of loadings and budget shares.
+Only the error bars on the loading plot change when we update CFEDemands holding the legacy estimator fixed (1.73 percent of pixels).
+In both releases =graph_beta= draws bars of one bootstrap standard error on each side.
+The published caption describes 95 percent intervals.
+The release report gives the actual scale for these bars and for the two monthly plots.
+The latter use 1.96 standard errors on each side.
+The joyplot shows the change in the distribution of welfare.
+The largest shift in a wave mean is 0.011 on the standardized scale.
+
+For prices, the four shocks in order are drought, floods, pests and adverse prices.
+For the same number of goods (20) the paper reports positive farmgate effects for 20, 9, 20 and 20 goods, respectively.
+We find 19, 11, 20 and 20.
+The number of intervals excluding zero falls from 12 to 7 for drought and remains 0, 7 and 3 for the other shocks.
+For relative prices the paper reports rejection rates of 82, 74, 44 and 53 percent.
+We obtain 78.3, 64.6, 52.9 and 58.3 percent.
+These plots use the revised prices by source, goods classifications and shock reports, independently of household welfare.
+
+The quantity plots use 43 of the 44 goods.
+Restaurant meals have no usable kilogram series.
+For drought and floods the paper reports Spearman rank correlations of 0.92 in levels, 0.91 for positive amounts and 0.92 in logs.
+The printed coefficients agree across runs to three decimals and give 0.921, 0.921 and 0.737, respectively.
+For log quantities the flood-pest correlation is 0.423, below the drought-pest correlation of 0.499.
+The log regressions omit zero quantities, making the choice of goods and the treatment of units especially relevant.
+These comparisons provide no decomposition of their separate contributions.
+
+The three incidence maps use a separate World Bank LSMS-ISA dataset and a CARTO basemap.
+CARTO now requires a key for the Positron raster layer.
+We regenerated the maps from the prepared inputs with the renderer at =4b9d893=, which supplies the key only when Chromium requests the tiles.
+The three maps are byte-identical across the refreshed runs.
+They differ from publication at 15.48, 15.21 and 15.60 percent of pixels for drought, floods and pests, respectively.
+The original PNGs combine the geographic background with survey observations, so pixel differences cannot separately identify changes in the background and in the overlay.
+The live background is independent of the welfare estimator.
+
+All three runs retain the spatial autocorrelation plot supplied with the source.
+It differs from the public results at 5.42 percent of pixel positions.
+That discrepancy predates this refresh.
+
+* Design and reproduction
+
+The public source is =published-v1= (=9a5c6fb=).
+The benchmark is =published-v1-results= (=f552841=), which contains the outputs of =3bb9f36= with the figures and PDFs stored directly.
+We use a separate directory for each run and seed 20250118.
+The release build at =dd15849= pins LSMS Library 0.19.0 and CFEDemands 0.10.0.
+At =b5429b7= the only change in the requirements is the CFEDemands pin, to 0.11.1.
+The installed versions of all other packages agree across runs.
+
+The release build uses the Uganda adapter introduced in =3b0f8e7=.
+It requests total food expenditures by region, maps foods to aggregate labels and sums acquisition sources in levels before taking logs with =prepare_demand_inputs=.
+It retains four regional markets, excludes unknown regions from the fit, adapts the age and sex categories, joins the rural indicator and cluster identifier, and uses the current shock labels and price sources.
+On this interface =food_prices= requests kilogram prices and maps purchased and produced prices to market and farmgate prices.
+The original unit identifies the reported quantity unit.
+Dropping prices for purchases in other units would discard prices already converted to kilograms.
+The scripts aggregate physical quantities across acquisition sources, match the kilogram label without regard to case and restrict the regressions to goods with usable quantities.
+The shock adapter restores the column names expected by the manuscript and reads and writes the derived Parquet tables with pandas.
+For pandas 3 the scripts preserve object labels during the expenditure share bootstrap, materialize the JoyPy axes iterator, and map the significance scores explicitly.
+The archived build selects the vendored library.
+The release build uses wheels even if the submodule is present.
+
+The =welfare-regression= block in =Text/risk-sharing.org= passes =Mpd=True= in both fits and supplies =w_estimator='legacy'= only for the second fit.
+The paired diagnostic checks that the samples and loadings agree before comparing the two series.
+Run =make LIBS=current compare-welfare= at =b5429b7= for that check.
+For the full builds see [[file:../../README.org::*Comparing released libraries on =current=][the replication instructions]].
+
+We ran the builds on Savio using Python 3.12.15.
+All 12 unit tests at the first step and all 16 at the second passed.
+The Uganda integration test passed separately in each run.
+The release with the report, comparison and tile tests passed 23 unit tests and the Uganda integration test.
+Only the two map scripts changed in the generated Python sources after the fits.
+See [[file:compare_results.py]] for the comparison of numeric entries and images.
+A successful map process can still return an error tile.
+Inspect each basemap before accepting a refresh.
+
+To reproduce the diagnostics from the generated Python scripts, compare the fitted series after sorting the household, period and market index.
+The joint and legacy checks use the sample standard deviation for each series.
+In =covariate_shocks_by_month.py= and =covariate_shocks_by_month_one_way.py= count the months for which =abs(b['w']) > 1.96 * se['w']=.
+For the farmgate figure compare the absolute coefficients with the corresponding standard errors multiplied by =CI_scale= for each shock, matching rows by good.
+The relative price rejection rates appear in =log/shocks_and_relative_prices.log=.
+For the Spearman correlations use the point estimate rows in the three quantity logs, ranking ties at their average rank.

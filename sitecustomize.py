@@ -18,7 +18,7 @@ import numpy as np
 
 _REPO_ROOT = Path(__file__).resolve().parent
 _LSMS_LIBRARY_PATH = _REPO_ROOT / "external_data" / "LSMS_Library"
-if _LSMS_LIBRARY_PATH.exists():
+if os.environ.get("LIBS") != "current" and _LSMS_LIBRARY_PATH.exists():
     lsms_path = str(_LSMS_LIBRARY_PATH)
     if lsms_path not in sys.path:
         sys.path.insert(0, lsms_path)

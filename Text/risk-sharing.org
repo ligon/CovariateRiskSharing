@@ -356,8 +356,9 @@ Household MUEs can be estimated using a single cross-section, but our test of ri
 from cfe import regression as rgsn
 from cfe.df_utils import df_to_orgtbl
 import lsms_library as ll
+<<uganda-input-imports>>
 
-uga = ll.Country('Uganda',use_parquet=True)
+uga = uganda_country()
 r = rgsn.read_pickle(rgsnfn)
 
 print(df_to_orgtbl(ll.tools.panel_attrition(r.w,uga.waves),math_delimiters=False,float_fmt='%d'))
@@ -471,6 +472,8 @@ We estimate $w=-\log\lambda_{it}$  (we use the negative of the log MUE to make i
 
 #+name: w_by_year_joyplot
 #+begin_src python :var outfig="w_by_year_joyplot.png" :tangle ../src/w_by_year_joyplot.py
+from importlib import import_module
+
 import cfe.regression as rgsn
 from joypy import joyplot
 
@@ -478,7 +481,14 @@ w = rgsn.read_pickle(rgsnfn).get_w()
 w = w.droplevel('m')
 w.name = 'w'
 
-fig,ax=joyplot(w.reset_index('t'),column='w',by='t',x_range=[-3,3],grid=True,hist=False,bins=50)
+# JoyPy indexes the flattened axes, which pandas 3 supplies as an iterator.
+plot_module = import_module('joypy.joyplot')
+flatten = plot_module._flatten
+plot_module._flatten = lambda axes: list(flatten(axes))
+try:
+    fig,ax=joyplot(w.reset_index('t'),column='w',by='t',x_range=[-3,3],grid=True,hist=False,bins=50)
+finally:
+    plot_module._flatten = flatten
 
 fig.savefig(FIGDIR+outfig)
 #+end_src
@@ -517,13 +527,13 @@ In this section we want to actually conduct the risk-sharing tests described abo
 
 #+name: effects_of_different_shocks_last_year
 #+begin_src python :results output raw table :var shock_labels=shock_labels :var howcoped_labels=howcoped_labels :var estimator="FA" :tangle ../src/effects_of_different_shocks_last_year.py
-import lsms_library as ll
+<<uganda-input-imports>>
 import cfe
 import numpy as np
 
 <<shocks_cached>>
 
-uga = ll.Country('Uganda',use_parquet=True)
+uga = uganda_country()
 
 r = cfe.read_pickle(rgsnfn)
 
@@ -550,7 +560,7 @@ D = shocks
 
 S = shock_effect(12,D,w)
 
-log_income = np.log(uga.income().squeeze().replace(0,np.nan).dropna())
+log_income = np.log(uganda_table(uga, 'income').squeeze().replace(0,np.nan).dropna())
 log_income.name = "Income"
 
 allS = S.join(log_income,on=['i','t','m'])
@@ -635,13 +645,13 @@ The data we have on expenditures is for the past week; the data we have on shock
 
 #+name: covariate_shocks_by_month
 #+begin_src python :var shock_labels=shock_labels howcoped_labels=howcoped_labels estimator="FA" outfig="covariate_shocks_by_month" :tangle ../src/covariate_shocks_by_month.py
-import lsms_library as ll
+<<uganda-input-imports>>
 import cfe
 import numpy as np
 
 <<shocks_cached>>
 
-uga = ll.Country('Uganda',use_parquet=True)
+uga = uganda_country()
 
 shocks = shocks.loc[shocks.Shock.isin(covariate_shocks),:] # Defined by shocks
 
@@ -1276,6 +1286,7 @@ With homothetic preferences the composition of the consumption portfolio is irre
 #+name: agg_shares_and_mean_shares
 #+begin_src python :async :tangle ../src/agg_shares_and_mean_shares.py :cache yes :results output raw table
 import numpy as np
+import pandas as pd
 import cfe
 
 r = cfe.read_pickle(rgsnfn)
@@ -1288,12 +1299,15 @@ exps.index = exps.index.droplevel('m')
 
 exps = exps.loc[:,exps.replace(0,np.nan).groupby('t').count().iloc[0,:]>30]
 
-tab,ax=cfe.estimation.agg_shares_and_mean_shares(exps,
-                                                 ConfidenceIntervals=True,
-                                                 CycleMarkers=True,
-                                                 VERTICAL=True,
-                                                 sort='average',
-                                                 figname=FIGDIR+'agg_shares_and_mean_shares.png')
+# CFEDemands' bootstrap relabels the sampled household rows with integers.
+with pd.option_context('future.infer_string', False):
+    exps.index = exps.index.set_levels(exps.index.levels[0].astype(object), level='j')
+    tab,ax=cfe.estimation.agg_shares_and_mean_shares(exps,
+                                                     ConfidenceIntervals=True,
+                                                     CycleMarkers=True,
+                                                     VERTICAL=True,
+                                                     sort='average',
+                                                     figname=FIGDIR+'agg_shares_and_mean_shares.png')
 
 #+end_src
 
@@ -1316,7 +1330,7 @@ import matplotlib.pyplot as plt
 import cfe
 from cfe.df_utils import drop_missing, df_to_orgtbl, ols, arellano_robust_cov
 import numpy as np
-import lsms_library as ll
+<<uganda-input-imports>>
 from lsms_library.local_tools import to_parquet, get_dataframe
 
 def my_arellano_robust_cov(Xw,uw):
@@ -1421,17 +1435,7 @@ def shock_effect(months,D,w):
     return S
 
 def construct_shocks(uga,howcoped_labels=howcoped_labels):
-
-    hh_chars = uga.household_characteristics()
-    assert hh_chars.index.names == ['i','t','m']
-
-    shocks = uga.shocks()
-
-    income = uga.income()
-
-    log_income = np.log(income)
-
-    log_income.columns = ['Income']
+    shocks = shock_records(uga)
 
     d = dict(shock_labels)
     shocks = shocks.replace({'Shock':d})
@@ -1440,7 +1444,10 @@ def construct_shocks(uga,howcoped_labels=howcoped_labels):
         howcoped_labels=howcoped_labels[1:]
 
     # Special cases difficult to represent in table
-    d['Changed dietary patterns involuntarily (Relied on less preferred food options, reduced the proportion or number of meals per day, skipped days without eating, etc\x85)'] = 'Reduced consumption'
+    for ellipsis in ('\x85', '\u2026'):
+        d['Changed dietary patterns involuntarily (Relied on less preferred food options, '
+          'reduced the proportion or number of meals per day, skipped days without eating, '
+          f'etc{ellipsis})'] = 'Reduced consumption'
     d['99.0'] = None
     d[' Rented out land/building'] = 'Rented out assets'
 
@@ -1476,26 +1483,34 @@ def shock_shares(y,shocks,clusters=['t','m'],shock_labels=covariate_shocks):
 
 def load_shocks():
     try:
-        return get_dataframe('var/shocks.parquet')
+        if legacy_lsms():
+            return get_dataframe('var/shocks.parquet')
+        return pd.read_parquet('var/shocks.parquet')
     except Exception:
         shocks, _ = main()
         return shocks
 
 def load_shock_shares():
     try:
-        return get_dataframe('var/shock_shares.parquet')
+        if legacy_lsms():
+            return get_dataframe('var/shock_shares.parquet')
+        return pd.read_parquet('var/shock_shares.parquet')
     except Exception:
         _, ss = main()
         return ss
 
 def main():
-    uga = ll.Country('Uganda',use_parquet=True)
-    hh_chars = uga.household_characteristics() 
+    uga = uganda_country()
+    hh_chars = uganda_table(uga, 'household_characteristics')
     shocks = construct_shocks(uga=uga)
-    to_parquet(shocks,'var/shocks.parquet')
 
     ss = shock_shares(y=hh_chars,shocks=shocks)
-    to_parquet(ss,'var/shock_shares.parquet')
+    if legacy_lsms():
+        to_parquet(shocks, 'var/shocks.parquet')
+        to_parquet(ss, 'var/shock_shares.parquet')
+    else:
+        shocks.to_parquet('var/shocks.parquet')
+        ss.to_parquet('var/shock_shares.parquet')
 
     return shocks,ss
 
@@ -1548,7 +1563,7 @@ shocks = shocks_module.load_shocks()
 
 
 #+begin_src python :results output raw table :tangle ../src/shocks_by_year.py
-import lsms_library as ll
+<<uganda-input-imports>>
 
 <<shocks_cached>>
 
@@ -1557,7 +1572,8 @@ tab = shocks.groupby('t').Shock.value_counts().unstack()
 tab = tab[idiosyncratic_shocks + covariate_shocks].T
 
 
-counts = ll.Country('Uganda',use_parquet=True).household_characteristics().groupby('t').count().iloc[:,0]
+counts = uganda_table(uganda_country(), 'household_characteristics',
+                     keep_unlabelled=True).groupby('t').count().iloc[:,0]
 counts.name = r'\(N\)'
 
 sharetab = tab/counts
@@ -1609,7 +1625,7 @@ We use several distinct sorts of evidence to establish that the "covariate" shoc
 #+name: between_variance
 #+begin_src python :tangle  ../src/between_variance.py
 import hashlib
-import lsms_library as ll
+<<uganda-input-imports>>
 import numpy as np
 from scipy.stats.distributions import t as student_t
 from concurrent.futures import ProcessPoolExecutor
@@ -1770,13 +1786,14 @@ def _prepare_cluster_dataframe(other_features_df, locality_df=None, locality_err
 
 def compute_between_variance_table(shocks=None, country=None):
     shocks = shocks if shocks is not None else shocks_module.load_shocks()
-    uga = country if country is not None else ll.Country('Uganda',use_parquet=True)
+    uga = country if country is not None else uganda_country()
 
-    other_features = uga.other_features()
+    other_features = uganda_locations(uga)
     locality = None
     locality_error = None
     try:
-        locality = uga.locality()
+        if 'v' not in other_features:
+            locality = uga.locality()
     except Exception as exc:
         locality_error = exc
 
@@ -1810,7 +1827,8 @@ def compute_between_variance_table(shocks=None, country=None):
 
     myt = student_t(df=30)
     stars = (pval<.01).astype(int) + (pval<.05).astype(int) + (pval<.1).astype(int)
-    stars = stars.replace({1:myt.isf(0.05),2:myt.isf(.025),3:myt.isf(.005)})*1.01
+    scores = {0: 0., 1: myt.isf(.05), 2: myt.isf(.025), 3: myt.isf(.005)}
+    stars = stars.map(scores.__getitem__) * 1.01
 
     return df_to_orgtbl(across.divide(sd.groupby('t').var(ddof=0)),
                         sedf=pval,
@@ -1912,17 +1930,11 @@ Results are shown in Figure [[fig:shock_spacfs]].  In our randomized permutation
 #+begin_src python :results output :tangle ../src/shock_regressions.py
 import cfe.regression as rgsn
 import pandas as pd
-import lsms_library as ll
+<<uganda-input-imports>>
 import numpy as np
-from metrics_miscellany import datamat as dm
-from metrics_miscellany.estimators import ols
+import warnings
 from cfe.df_utils import drop_missing, df_to_orgtbl, arellano_robust_cov
 from scipy.stats import distributions as iid
-import lsms_library
-from pathlib import Path
-
-pkg_path = Path(ll.__file__).parent
-
 <<shocks_cached>>
 
 def _demean(series, indices=('i','t')):
@@ -1993,11 +2005,11 @@ def twfe(X,Y,indices=('i','t'),clusters=None,verbose=False):
     return pd.Series(B),pd.Series(SE)
 
 def food_quantities(food_labels='Aggregate Label'):
-    uga = ll.Country('Uganda',use_parquet=True)
+    uga = uganda_country()
 
-    q = uga.food_quantities()
+    q = uganda_table(uga, 'food_quantities')
 
-    agg_food = ll.tools.harmonized_food_labels(pkg_path / 'countries/Uganda/_/food_items.org',key='Preferred Label',value=food_labels)
+    agg_food = food_label_map(uga, food_labels)
 
     q = q.rename(index=agg_food,level='j')
 
@@ -2005,12 +2017,24 @@ def food_quantities(food_labels='Aggregate Label'):
     q = q.groupby(['i','t','m','j','u']).sum()
 
     # Add quantities consumed from different sources
-    q = q.xs('Kg',level='u').sum(axis=1)
+    if legacy_lsms():
+        q = q.xs('Kg', level='u')
+    else:
+        kg = q.index.get_level_values('u').str.lower() == 'kg'
+        q = q.loc[kg].droplevel('u')
+    q = q.sum(axis=1)
 
     q = q.unstack('j').fillna(0)
     q = q.loc[:,q.std()>0] # Drop any foods without data
 
     return q
+
+def demand_goods_with_quantities(q, r):
+    goods = r.beta.index
+    unavailable = goods.difference(q.columns)
+    if len(unavailable):
+        warnings.warn(f"No usable kilogram quantities for: {', '.join(unavailable)}")
+    return q.loc[:, goods.intersection(q.columns, sort=False)]
 
 def regress_on_shocks(y,shocks=shocks,indices=('i','t'),shock_labels=('Drought','Floods','Pests','Prices'),clusters=['t','m']):
     B = {}
@@ -2108,15 +2132,18 @@ Respondents to the LSMS surveys in Uganda report farmgate prices for goods they 
 
 #+name: shocks_and_farmgate_prices
 #+begin_src python :results output :tangle ../src/shocks_and_farmgate_prices.py
-import lsms_library as ll
+<<uganda-input-imports>>
 
-uga = ll.Country('Uganda',use_parquet=True)
+uga = uganda_country()
 
 <<shock_regressions>>
 
 
-p = np.log(uga.food_prices())
-p = p.xs('Kg',level='u')  # Drop units not in Kgs.
+p = np.log(food_prices(uga))
+if legacy_lsms():
+    p = p.xs('Kg', level='u')
+# The new kgprice API already quotes prices per kg. Its u level records
+# the original unit, not the denominator of the returned price.
 
 #pm = p.groupby(['t','m','j']).median().market.dropna()
 #pf = p.groupby(['t','m','j']).median().farmgate.dropna()
@@ -2168,8 +2195,9 @@ shocks = shocks.reset_index().set_index(shocks.index.names + ['Shock'])
 shocks = shocks.replace('<NA>',pd.NA)
 
 How = {}
-for how in shocks.filter(regex='^HowCoped').stack().value_counts().index:
-   How[how] = shocks.filter(regex='^HowCoped').isin([how]).any(axis=1)
+ranked = shocks[['HowCoped0', 'HowCoped1', 'HowCoped2']]
+for how in ranked.stack().value_counts().index:
+   How[how] = ranked.isin([how]).any(axis=1)
 
 How = pd.concat(How)
 How.index.names = ['How Coped'] + shocks.index.names
@@ -2263,24 +2291,20 @@ However, the kinds of shocks we consider seem likely to change /relative/ prices
 
 #+name: shocks_and_relative_prices
 #+begin_src python :tangle ../src/shocks_and_relative_prices.py
-import lsms_library as ll
+<<uganda-input-imports>>
 import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
-from pathlib import Path
-
-pkg_path = Path(ll.__file__).parent
-
 <<shocks_cached>>
 
-uga = ll.Country('Uganda',use_parquet=True)
+uga = uganda_country()
 
 shocks = shocks.reset_index().groupby(shocks.index.names+['Shock']).first()
 
-fp = uga.food_prices()[['market']]
+fp = food_prices(uga)[['market']]
 
 # Minimal aggregation of food items
-food_labeld = ll.tools.harmonized_food_labels(fn=pkg_path / 'countries/Uganda/_/food_items.org',key='Preferred Label',value='Aggregate Label')
+food_labeld = food_label_map(uga)
 fp = fp.rename(index=food_labeld,level='j')
 
 # Use median prices of similarly categorized foods
@@ -2355,7 +2379,7 @@ q = q/q.std()
 # Restrict attention to goods the demands for which we estimate
 r = rgsn.read_pickle(rgsnfn)
 
-q = q[r.beta.index.tolist()]
+q = demand_goods_with_quantities(q, r)
 
 B,SE, CI_scale = regress_on_shocks(q,shock_labels=['Drought','Floods','Pests'],indices=('t',))
 
@@ -2387,7 +2411,7 @@ q = (q>0) + 0.
 
 # Restrict attention to goods the demands for which we estimate
 r = rgsn.read_pickle(rgsnfn)
-q = q[r.beta.index.tolist()]
+q = demand_goods_with_quantities(q, r)
 
 B,SE, CI_scale = regress_on_shocks(q,shock_labels=['Drought','Floods','Pests'],indices=('t',))
 
@@ -2424,7 +2448,7 @@ q = np.log(q.replace(0,np.nan))
 
 # Restrict attention to goods the demands for which we estimate
 r = rgsn.read_pickle(rgsnfn)
-q = q[r.beta.index.tolist()]
+q = demand_goods_with_quantities(q, r)
 
 B,SE, CI_scale = regress_on_shocks(q,shock_labels=['Drought','Floods','Pests'],indices=('t',))
 
@@ -2464,12 +2488,12 @@ Data on self-reported shocks comes from a "shocks" module in different rounds of
 #+begin_src python :results output raw table :tangle ../src/shocks_by_round.py
 import pandas as pd
 from cfe.df_utils import df_to_orgtbl
-import lsms_library as ll
+<<uganda-input-imports>>
 import numpy as np
 
-uga = ll.Country('Uganda',use_parquet=True)
+uga = uganda_country()
 
-shocks = uga.shocks().droplevel('m')
+shocks = shock_records(uga).droplevel('m')
 
 counts = shocks.groupby(['t','Shock']).Year.count().unstack('t')
 counts = counts.replace(pd.NA,np.nan)
@@ -2590,30 +2614,138 @@ Another idiosyncratic variable we're interested in is income, if only because of
 
 
 * Code to Estimate Demand System :noexport:ignore:
+#+name: lsms-inputs
+#+begin_src python :tangle ../src/lsms_inputs.py
+from inspect import signature
+
+import lsms_library as ll
+
+
+def legacy_lsms():
+    return 'use_parquet' in signature(ll.Country).parameters
+
+
+def uganda_country():
+    return ll.Country('Uganda', **({'use_parquet': True} if legacy_lsms() else {}))
+
+
+def uganda_table(country, name, *, keep_unlabelled=False, **modern_options):
+    getter = getattr(country, name)
+    if legacy_lsms():
+        return getter()
+    table = getter(market='Region', **modern_options)
+    # Keep unknown regions for descriptive tables, not as a fifth market.
+    if not keep_unlabelled:
+        table = table.loc[table.index.get_level_values('m').notna()]
+    first = ['i', 't', 'm']
+    return table.reorder_levels(first + [n for n in table.index.names if n not in first])
+
+
+def food_label_map(country, label='Aggregate Label'):
+    name = 'food_items' if legacy_lsms() else 'harmonize_food'
+    return country.categorical_mapping[name].set_index('Preferred Label')[label].to_dict()
+
+
+def food_prices(country):
+    if legacy_lsms():
+        return country.food_prices()
+    price = uganda_table(country, 'food_prices', units='kgprice')['Price']
+    price = price.unstack('s').rename(columns={'purchased': 'market', 'produced': 'farmgate'})
+    return price[['market', 'farmgate']]
+
+
+def uganda_locations(country):
+    if legacy_lsms():
+        return country.other_features()
+    sample = uganda_table(country, 'sample')[['Rural']].join(country.sample()[['v']])
+    sample['Rural'] = sample['Rural'].map({'Rural': 1., 'Urban': 0.})
+    return sample
+
+
+def shock_records(country):
+    shocks = uganda_table(country, 'shocks', keep_unlabelled=True)
+    if 'Shock' in shocks.index.names:
+        shocks = shocks.reset_index('Shock')
+    return shocks.rename(columns={f'Affected{k}': f'Effected{k}' for k in
+                                  ('Income', 'Assets', 'Production', 'Consumption')})
+#+end_src
+
+#+name: uganda-input-imports
+#+begin_src python :tangle no
+try:
+    from .lsms_inputs import (food_label_map, food_prices, legacy_lsms, shock_records,
+                              uganda_country, uganda_locations, uganda_table)
+except ImportError:
+    from lsms_inputs import (food_label_map, food_prices, legacy_lsms, shock_records,
+                             uganda_country, uganda_locations, uganda_table)
+#+end_src
+
 Create Regression object that uses Mpd strategy.  Compare computed =w=.
+#+name: welfare-regression
+#+begin_src python :tangle ../src/welfare.py
+import numpy as np
+import pandas as pd
+from cfe.regression import Regression
+
+
+def welfare_regression(y, d, estimator='default'):
+    if estimator == 'default':
+        return Regression(y=y, d=d, Mpd=True)
+    if estimator == 'legacy':
+        return Regression(y=y, d=d, Mpd=True, w_estimator='legacy')
+    raise ValueError("Expected default or legacy")
+
+
+def compare_welfare(y, d):
+    """Compare point estimates using the shock regressions' normalization."""
+    estimates = []
+    for mode, expected in [('default', 'joint'), ('legacy', 'legacy')]:
+        fit = welfare_regression(y.copy(), d.copy(), mode)
+        if fit.attrs.get('w_estimator') != expected:
+            raise ValueError(f"{mode} did not select {expected}")
+        w = fit.get_w().sort_index()
+        if not np.isfinite(w).all() or not w.index.is_unique or not w.std() > 0:
+            raise ValueError(f"Invalid welfare estimates for {mode}")
+        if mode == 'default':
+            beta = fit.get_beta().sort_index()
+        else:
+            pd.testing.assert_series_equal(beta, fit.get_beta().sort_index(),
+                                           check_exact=False, rtol=0, atol=1e-9)
+        estimates.append((w - w.mean()) / w.std())
+        del fit
+
+    joint, legacy = estimates
+    pd.testing.assert_index_equal(joint.index, legacy.index)
+    delta = joint - legacy
+    return dict(observations=len(delta), correlation=joint.corr(legacy),
+                rms=np.sqrt((delta**2).mean()), max_abs=delta.abs().max())
+#+end_src
+
 #+name: uganda_regression
 #+begin_src python :tangle ../src/uganda_preferred.py
-import cfe.regression as rgsn
-import lsms_library as ll
+import os
+import sys
+from welfare import compare_welfare, welfare_regression
 import numpy as np
 import pandas as pd
 
-uga = ll.Country('Uganda',use_parquet=True)
+<<uganda-input-imports>>
 
-x = uga.food_expenditures().squeeze()
-
-minimal_aggregation = uga.categorical_mapping['food_items'].set_index('Preferred Label')['Aggregate Label'].to_dict()
-
-x = x.rename(index=minimal_aggregation,level='j')
-x = x.groupby(x.index.names).sum()
-
-d = uga.household_characteristics()
+uga = uganda_country()
+x = uganda_table(uga, 'food_expenditures', basis='total').squeeze()
+x = x.rename(index=food_label_map(uga), level='j')
+x = x.groupby(level=x.index.names).sum(min_count=int(not legacy_lsms()))
+d = uganda_table(uga, 'household_characteristics')
 
 # Remap to coarser age-sex categories
+oldest = '51-99'
+if not legacy_lsms():
+    oldest = '51+'
+    d = d.rename(columns=lambda c: c.replace('F ', 'Females ').replace('M ', 'Males '))
 d['Girls'] = d[[f'Females {ages}' for ages in ['00-03','04-08','09-13','14-18']]].sum(axis=1)
 d['Boys'] = d[[f'Males {ages}' for ages in ['00-03','04-08','09-13','14-18']]].sum(axis=1)
-d['Women'] = d[[f'Females {ages}' for ages in ['19-30','31-50','51-99']]].sum(axis=1)
-d['Men'] = d[[f'Males {ages}' for ages in ['19-30','31-50','51-99']]].sum(axis=1)
+d['Women'] = d[[f'Females {ages}' for ages in ['19-30','31-50',oldest]]].sum(axis=1)
+d['Men'] = d[[f'Males {ages}' for ages in ['19-30','31-50',oldest]]].sum(axis=1)
 
 d = d[['Girls','Boys','Women','Men']]
 
@@ -2623,13 +2755,27 @@ count = count.loc[count>0]
 d['log HSize'] = np.log(count)
 
 # Add rural dummy to characteristics using household-level other_features
-other_features = uga.other_features()[['Rural']]
+other_features = uganda_locations(uga)[['Rural']]
 d = d.join(other_features, how='left')
 d['Rural'] = d['Rural'].astype(np.float64)
 d = d.dropna(how='any')
 
 # Create Regression object
-r = rgsn.Regression(y=np.log(x.replace(0,np.nan).dropna()),d=d,Mpd=True)
+if legacy_lsms():
+    y = np.log(x.replace(0, np.nan).dropna())
+else:
+    from lsms_library.demands import prepare_demand_inputs
+
+    expenditure = x.to_frame('Expenditure')
+    # The groupby and join above need not retain the Country frame attrs.
+    expenditure.attrs['country'] = d.attrs['country'] = uga.name
+    y, d = prepare_demand_inputs(expenditure, d)
+if sys.argv[1:] == ['--compare-welfare']:
+    for statistic, value in compare_welfare(y, d).items():
+        print(f"{statistic} {value}")
+    sys.exit(0)
+
+r = welfare_regression(y, d, os.environ.get('W_ESTIMATOR', 'default'))
 r.get_beta(compute_se=True,bootstrap_tol=0.001,verbose=True)
 r.get_gamma_se()
 xhat = r.predicted_expenditures()
@@ -2744,12 +2890,15 @@ if __name__ == "__main__":
 #+begin_src python :tangle ../src/shock_maps/map_tools.py
 """Reusable Folium helpers for LSMS-ISA incidence maps."""
 
+import os
 from typing import Sequence
 
 import folium
 import numpy as np
 import pandas as pd
 from branca.colormap import LinearColormap
+
+POSITRON = "https://basemaps.cartocdn.com/light_all/"
 
 DEFAULT_COLOR_SCALE = [
     "#313695",  # deep blue
@@ -2774,12 +2923,21 @@ def base_map(df: pd.DataFrame, lat_col: str = "lat", lon_col: str = "lon", zoom_
              bounds: Sequence[Sequence[float]] | None = None) -> folium.Map:
     sw, ne = _coordinate_summary(df, lat_col, lon_col)
     center = [np.mean([sw[0], ne[0]]), np.mean([sw[1], ne[1]])]
+    tiles = "cartodbpositron"
+    if os.getenv("LIBS") == "current":
+        # Authorize PNG requests in Chromium, never in the saved HTML.
+        from xyzservices import providers
+        tiles = folium.TileLayer(
+            tiles=POSITRON + "{z}/{x}/{y}{r}.png",
+            attr=providers.CartoDB.Positron.html_attribution,
+            max_zoom=20,
+        )
     fmap = folium.Map(
         location=center,
         zoom_start=zoom_start,
         control_scale=False,
         zoom_control=False,
-        tiles="cartodbpositron",
+        tiles=tiles,
     )
     fmap.fit_bounds(bounds or [sw, ne])
     return fmap
@@ -2907,9 +3065,12 @@ if __name__ == "__main__":
 
 import argparse
 import asyncio
+import os
+import re
 import sys
 from pathlib import Path
 from typing import Iterable
+from urllib.parse import urlencode
 
 import pandas as pd
 import branca.colormap as cm
@@ -2918,12 +3079,12 @@ from pyppeteer import launch
 
 try:
     from . import DATA_PATH, FIGURE_DIR
-    from .map_tools import map_of_incidence, DEFAULT_COLOR_SCALE
+    from .map_tools import map_of_incidence, DEFAULT_COLOR_SCALE, POSITRON
 except ImportError:
     REPO_ROOT = Path(__file__).resolve().parents[2]
     sys.path.append(str(REPO_ROOT / "src"))
     from shock_maps import DATA_PATH, FIGURE_DIR  # type: ignore
-    from shock_maps.map_tools import map_of_incidence, DEFAULT_COLOR_SCALE  # type: ignore
+    from shock_maps.map_tools import map_of_incidence, DEFAULT_COLOR_SCALE, POSITRON  # type: ignore
 
 LABELS = {shock: shock.title() for shock in ("drought", "flood", "pests", "crop")}
 
@@ -2962,12 +3123,47 @@ def prepare_stats(data_path: Path, shock: str) -> pd.DataFrame:
     return grouped
 
 
+def carto_key() -> str:
+    path = Path.home() / ".config" / "CovariateRiskSharing" / "carto-basemaps.key"
+    try:
+        key = path.read_bytes().strip()
+    except OSError:
+        raise RuntimeError(f"Install a private CARTO Basemaps key at {path}") from None
+    if not key or not all(33 <= c < 127 for c in key):
+        raise RuntimeError("Expected one CARTO Basemaps key")
+    return key.decode("ascii")
+
+
+def tile_request(url: str, key: str) -> dict:
+    if url.startswith(POSITRON) and re.fullmatch(r"\d+/\d+/\d+(?:@2x)?\.png", url[len(POSITRON):]):
+        return {"url": url + "?" + urlencode({"key": key})}
+    return {}
+
+
 async def _html_to_png(html_path: Path, png_path: Path, width: int = 1400, height: int = 900, delay: float = 2.5) -> None:
-    browser = await launch(headless=True, args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-gpu"])
+    key = carto_key() if os.getenv("LIBS") == "current" else None
+    executable = os.getenv('CHROMIUM_EXECUTABLE')
+    options = {'executablePath': executable} if executable else {}
+    browser = await launch(headless=True, args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-gpu"], **options)
     try:
         page = await browser.newPage()
+        if key:
+            statuses = []
+
+            async def authorize(request):
+                await request.continue_(tile_request(request.url, key))
+
+            def check_tile(response):
+                if response.url.startswith(POSITRON):
+                    statuses.append(response.status)
+
+            await page.setRequestInterception(True)
+            page.on("request", lambda request: asyncio.create_task(authorize(request)))
+            page.on("response", check_tile)
         await page.setViewport({"width": width, "height": height})
         await page.goto(html_path.resolve().as_uri(), waitUntil="networkidle2")
+        if key and (not statuses or any(status != 200 for status in statuses)):
+            raise RuntimeError("CARTO basemap tiles unavailable. Check access before retrying.")
         await page.waitForFunction("document.querySelectorAll('.leaflet-tile-loaded').length > 0", timeout=10000)
         await asyncio.sleep(delay)
         await page.screenshot({"path": str(png_path)})

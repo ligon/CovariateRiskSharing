@@ -54,6 +54,7 @@ risk-sharing-results.pdf
 # Python environment
 # ============================================================
 .venv/
+.venv-current/
 __pycache__/
 *.py[cod]
 *$py.class

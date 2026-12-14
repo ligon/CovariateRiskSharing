@@ -48,7 +48,7 @@ if 'lsms_library.local_tools' not in sys.modules:
 # Ensure relative imports work
 sys.path.append(str(Path(__file__).resolve().parents[1] / 'src'))
 
-import shocks
+from src import shocks
 
 
 def test_load_shocks_prefers_cache(monkeypatch):
@@ -60,6 +60,7 @@ def test_load_shocks_prefers_cache(monkeypatch):
         calls.append(path)
         return fake
 
+    monkeypatch.setattr(shocks, 'legacy_lsms', lambda: True)
     monkeypatch.setattr(shocks, 'get_dataframe', fake_get_dataframe)
 
     result = shocks.load_shocks()
@@ -77,6 +78,7 @@ def test_load_shocks_falls_back_to_main(monkeypatch):
     def fake_main():
         return fake, None
 
+    monkeypatch.setattr(shocks, 'legacy_lsms', lambda: True)
     monkeypatch.setattr(shocks, 'get_dataframe', fake_get_dataframe)
     monkeypatch.setattr(shocks, 'main', fake_main)
 

@@ -66,6 +66,86 @@ A second collection of data ultimately derived from the Living Standards Measure
 This repository is a "literate programming" project where code and text are interleaved. To facilitate both academic citation and software reuse, this package is licensed under a hybrid model.  Narrative text, documentation, and data files are licensed under the Creative Commons Attribution 4.0 International Public License (CC-BY 4.0).      The code chunks, scripts, software logic, and Makefiles contained within this package are licensed under the BSD 3-Clause License.  See the [[./LICENSE.txt][./LICENSE.txt]] for details.
 
 * Replication
+** Comparing released libraries on =current=
+
+The tag =published-v1= identifies the published source on public =master=.
+The tables, figures and PDFs are at =published-v1-results=.
+The =current= branch follows releases of LSMS Library and CFEDemands.
+With no =LIBS= argument, make still selects the archived submodule and Poetry environment.
+
+For the comparison use Python 3.12, Emacs and authorized access to the Uganda surveys through [[https://pypi.org/project/LSMS-Library/][LSMS Library]].
+Set =CHROMIUM_EXECUTABLE= to a local Chromium executable if needed for the maps.
+For the three incidence maps, request a [[https://carto.com/basemaps/apikey/][CARTO Basemaps key]] for the project.
+Use a key compatible with local files opened in Chromium, which send no website referrer.
+Store just the key on one line in =~/.config/CovariateRiskSharing/carto-basemaps.key= on the host running the build.
+Keep the directory private (0700) and the file readable only by its owner (0600).
+The release PNG renderer supplies the key to CARTO at request time.
+The saved HTML contains no key and cannot load an authenticated basemap on its own.
+Keep keys out of the repository, job arguments and logs.
+Inspect the three incidence maps before tagging a release.
+Chromium can save a PNG successfully even when the tiles say "API KEY REQUIRED".
+If those placeholders already exist, regenerate just the maps with the same estimator selection in Bash.
+
+#+begin_src shell :eval never
+make LIBS=current W_ESTIMATOR="$estimator" -W var/lsms_isa_plots.parquet \
+    build/results/figures/LSMS-ISA/{drought,flood,pests}_incidence.png
+#+end_src
+Each run needs its own directory for the fit and results.
+For the same LSMS release one can share the survey inputs by setting =LSMS_DATA_DIR= to the same absolute path.
+To compare just the two welfare estimates on the same prepared inputs, run =make LIBS=current compare-welfare= with CFEDemands 0.11.1.
+This checks that household-period indices and item loadings agree and reports the correlation and the root mean square and largest absolute differences in standardized welfare.
+It omits the standard error bootstrap and leaves the saved fit alone.
+
+From a clean commit on =current=, the following commands create two such directories without switching branches.
+
+#+begin_src shell :eval never
+runs=$(mktemp -d) || exit 1
+GIT_LFS_SKIP_SMUDGE=1 git archive -o "$runs/source.tar" HEAD || exit 1
+for estimator in default legacy
+do
+    mkdir "$runs/$estimator" || exit 1
+    tar -xf "$runs/source.tar" -C "$runs/$estimator" || exit 1
+    make -C "$runs/$estimator" LIBS=current W_ESTIMATOR="$estimator" results figures || exit 1
+done
+#+end_src
+
+The analysis uses the released wheels in =.venv-current= and caches inputs in =build/var/lsms-current= unless =LSMS_DATA_DIR= is set.
+Both runs sum recorded expenditures across acquisition sources and use the four regions as markets.
+Households with unknown region are excluded from the demand fit.
+CFEDemands 0.11.1 estimates welfare jointly with item effects by default.
+The second run requests its legacy common-intercept estimator.
+The spatial autocorrelation figure ships with the source and an ordinary build leaves it in place.
+
+*** Refreshing the comparison
+
+Change one pin at a time in =requirements-current.txt= and commit each step on =current=.
+For each version run the commands above in fresh directories, using only =default= for versions predating the estimator option.
+Run the unit tests in each build directory with =.venv-current/bin/python -m pytest -q tests --ignore=tests/test_lsms_library_dvc_paths.py=.
+Run the survey integration test separately with =.venv-current/bin/python -m pytest -q tests/test_lsms_library_dvc_paths.py= so the unit tests' module stubs cannot affect it.
+
+Export the baseline from the source repository with =git archive published-v1-results build/results | tar -x -C "$runs"=.
+Compare each run's =build/results/= with the exported directory and compare estimators within each release.
+The following commands compare table entries by label and report changes in significance marks.
+They also check figure dimensions and, for equally sized figures, the fraction of RGB pixels that differ.
+Add =--details= to list individual table entries.
+
+#+begin_src shell :eval never
+python="$runs/default/.venv-current/bin/python"
+for estimator in default legacy
+do
+    "$python" docs/comparisons/compare_results.py "$runs/build/results" "$runs/$estimator/build/results"
+done
+"$python" docs/comparisons/compare_results.py "$runs/legacy/build/results" "$runs/default/build/results"
+#+end_src
+
+To typeset the current results, add =risk-sharing-results.pdf= to the build targets on a host with Emacs and LaTeX.
+The report identifies the releases and the estimator and refers to the updated demand sample in the household characteristics table.
+The archived regression sample counts apply only to the published report.
+
+Record versions, adaptations, changes and their interpretation in =docs/comparisons/=.
+Tag a completed comparison locally with a name such as =libs/lsms-0.19.0-cfedemands-0.11.1=.
+See [[file:docs/comparisons/2026-12-14-lsms-0.19.0-cfedemands-0.11.1.org][the December 2026 comparison]] for the results.
+
 ** Idea of replication workflow
   The basic theory of the repository: type =make=. Then, automagically:
    1. All python dependencies will be installed by =poetry= (always offline if =ARCHIVE_MODE= is present).
