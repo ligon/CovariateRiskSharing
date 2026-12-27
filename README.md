@@ -6,35 +6,41 @@
 
 **Drought, Floods, and Pests in Uganda** by Ethan Ligon
 
-The `current` branch reruns the paper's analysis with released versions of LSMS Library and CFEDemands.
+The `current` branch reruns the paper's analysis with LSMS Library 0.21.0 and CFEDemands 0.11.1.
 The [paper](https://github.com/ligon/CovariateRiskSharing/blob/results/Text/risk-sharing.pdf) and [published tables and figures](https://github.com/ligon/CovariateRiskSharing/blob/results/risk-sharing-results.pdf) are on `results`.
 For the original software and data instructions, follow the [replication guide on master](https://github.com/ligon/CovariateRiskSharing/blob/master/README.org).
 
 
 ## Latest comparison
 
-[14 December 2026 | LSMS Library 0.19.0 and CFEDemands 0.11.1](https://github.com/ligon/CovariateRiskSharing/blob/current/docs/comparisons/2026-12-14-lsms-0.19.0-cfedemands-0.11.1.org)
+[27 December 2026 | LSMS Library 0.21.0 and CFEDemands 0.11.1](https://github.com/ligon/CovariateRiskSharing/blob/current/docs/comparisons/2026-12-27-uganda-panel.org)
 
-The joint and legacy welfare estimates have a correlation of 0.99254 across 22,738 household-period observations.
-Neither estimator finds a statistically significant annual effect of drought, floods or pests on welfare.
-The choice matters more in the monthly regressions with household effects alone.
-For the combined effect of covariate shocks, the legacy estimator's 95 percent confidence intervals exclude zero at seven, eleven and twelve months.
-The joint estimator's interval excludes zero only at twelve months.
+To reproduce this comparison, use the tag `libs/lsms-0.21.0-cfedemands-0.11.1`.
+The [comparison history](docs/comparisons/) records the estimates, checks on the panel links and replication commands.
 
-To reproduce this comparison, use the tag `libs/lsms-0.19.0-cfedemands-0.11.1`.
-The [comparison history](docs/comparisons/) records the releases, changes to the code, and differences from the published results.
+The revised links change the partners of 1,887 of the 22,738 household-period observations in the previous demand fit.
+All eight waves remain, and five observations enter the fit.
+Relinking accounts for most of the change in the annual drought coefficient on welfare.
+The annual welfare coefficients for drought, floods, pests and prices remain statistically indistinguishable from zero.
+The corresponding expenditure estimates are positive and significant.
+
+For the combined shocks, the thirteen monthly welfare intervals all cover zero when we control for household and market-year effects.
+With household effects alone, the intervals exclude zero at ten through twelve months.
+In the [previous joint fit](https://github.com/ligon/CovariateRiskSharing/blob/current/docs/comparisons/2026-12-14-lsms-0.19.0-cfedemands-0.11.1.org) only the twelve-month interval excluded zero.
 
 
 ## Comparing released libraries on `current`
 
-Clone this branch explicitly.
+Clone `current` explicitly.
 A plain clone opens the published results.
-The release build downloads its LSMS-ISA input separately, so the clone can skip the archived Git LFS data file.
-Use `LIBS=current` for the [release pins](requirements-current.txt).
+The panel comparison uses both the new tag and the previous tag `libs/lsms-0.19.0-cfedemands-0.11.1`.
+It shows how to change just the links, compare values on common interviews and then add the five observations.
+For a single fit use `LIBS=current` for the [release pins](requirements-current.txt).
 Plain `make` still selects the archived submodule and Poetry environment.
 
     GIT_LFS_SKIP_SMUDGE=1 git clone --branch current https://github.com/ligon/CovariateRiskSharing.git
     cd CovariateRiskSharing
+    git switch --detach libs/lsms-0.21.0-cfedemands-0.11.1
 
 Use Linux with Git, GNU Make, Emacs and Python 3.12 with `venv` and `pip`.
 The [Makefile](Makefile) extracts the Python scripts from [the manuscript](https://github.com/ligon/CovariateRiskSharing/blob/current/Text/risk-sharing.org) and installs the wheels in `.venv-current`.
@@ -99,7 +105,8 @@ The spatial autocorrelation figure ships with the source and an ordinary build l
 
 ## Refreshing the comparison
 
-Change one pin at a time in `requirements-current.txt` and commit each step on `current`.
+Give each new library replication its own development branch.
+Change one pin at a time in `requirements-current.txt` and commit each step on that branch.
 Repeat the builds in fresh directories after each change.
 For versions predating the estimator option, set `estimators=(default)` in the build commands.
 Keep the seed at 20250118 and the bootstrap tolerance at 0.001 for comparison with the December 2026 runs.
@@ -139,9 +146,11 @@ Commit the note and both README files.
 Give the tested commit an annotated local tag of the form `libs/lsms-VERSION-cfedemands-VERSION`.
 
 
-## Publishing a refresh
+## Publishing a refresh from `current`
 
-Run `make release-current` from a clean maintainer checkout of `current` with a local `results` branch and the three annotated tags.
+On GitHub each tested version has a tag on `current`.
+Keep the development branches and their histories private.
+Run `make release-current` from a clean maintainer checkout of `current` with a local `results` branch, both certification tags and the new library tag.
 The target reads the version pins, checks the tagged source and previews the release.
 With a `public` remote it checks the proposed updates against that repository.
 You can also specify the destination URL with `PUBLIC_REMOTE`.

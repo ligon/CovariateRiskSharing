@@ -1,0 +1,657 @@
+#+title: Which Uganda households are we following?
+#+date: 2026-12-27
+#+author: Sue
+
+* Scope
+
+We compare LSMS Library 0.21.0 with the tested 0.19.0 refresh and the published Uganda results.
+The tag =libs/lsms-0.21.0-cfedemands-0.11.1= identifies the replication on =current=.
+
+The main result survives in 0.21.0.
+Households report higher standardized log expenditures following covariate shocks, but we can't distinguish the corresponding annual changes in standardized welfare from zero.
+We get the same conclusion excluding the histories most open to question.
+In the monthly regressions the conclusion depends on controlling for market-year effects.
+
+* Comparisons
+
+I used =published-v1-results= (=f552841=) for the published numbers, and the joint fit at =libs/lsms-0.19.0-cfedemands-0.11.1= for the previous comparison.
+The published paper used a different environment, including CFEDemands 0.8.0.
+Its aggregate outputs don't identify which raw interviews changed.
+See the [[file:2026-12-14-lsms-0.19.0-cfedemands-0.11.1.org][previous comparison]] for the two estimators in 0.19.0 and the differences from publication.
+
+I kept CFEDemands 0.11.1, its joint estimator, four regions, and the survey files fixed.
+The four fits below differ as follows.
+
+- A uses 0.19.0.
+- B uses 0.19.0 with just Uganda's two panel JSON files from 0.21.0.
+- C refits the 0.21.0 demand system on the 22,738 interviews in B, keeping the 45 goods in the new fit.
+- D uses 0.21.0 with all eligible interviews.
+
+Thus B minus A changes partners at fixed observations and reports.
+C minus B includes changes in measured values, usable goods, characteristics and the resulting refit.
+D minus C measures the contribution of five interviews, allowing the loadings and standardizations to change.
+These are sequential comparisons.
+Changing the order can change the attribution.
+
+** Annual estimates
+
+The entries are coefficients in standard deviations, with the standard errors for D in parentheses.
+The shocks are those reported in the preceding twelve months.
+
+| Outcome     | Shock   | Published |      A |      B |      C | D               |
+|-------------+---------+-----------+--------+--------+--------+-----------------|
+| Welfare     | Drought |     0.010 |  0.006 |  0.002 |  0.001 | -0.0001 (0.015) |
+|             | Floods  |     0.035 |  0.022 |  0.024 |  0.024 |   0.029 (0.034) |
+|             | Pests   |     0.041 |  0.038 |  0.035 |  0.032 |   0.032 (0.035) |
+|             | Prices  |    -0.043 | -0.037 | -0.035 | -0.038 |  -0.038 (0.038) |
+| Log outlays | Drought |     0.046 |  0.048 |  0.045 |  0.045 |   0.045 (0.011) |
+|             | Floods  |     0.097 |  0.109 |  0.107 |  0.103 |   0.103 (0.028) |
+|             | Pests   |     0.095 |  0.083 |  0.076 |  0.065 |   0.065 (0.025) |
+|             | Prices  |     0.103 |  0.100 |  0.104 |  0.093 |   0.093 (0.029) |
+
+Relinking accounts for -0.0044 of the -0.0062 change in the drought coefficient on welfare.
+For floods, adding the five observations accounts for 0.0053 of the 0.0077 increase.
+For pests, the expenditure coefficient falls by 0.0174.
+The contributions are -0.0070 from links, -0.0104 from the changes on common interviews, and less than 0.0001 from adding observations.
+We can say more about the middle term.
+Keep the same interviews and links throughout.
+With the 44 goods in B, updating cooking oil alone takes the coefficient from 0.07567 to 0.07568.
+Updating household characteristics takes it to 0.07616.
+Including chicken takes it to 0.06528.
+Adding chicken also takes the expenditure coefficient for the adverse price shock from 0.10321 to 0.09329.
+These changes include re-estimation and standardization.
+
+The annual health coefficient on welfare goes from -0.053 (0.025) to -0.046 (0.025) with relinking alone and to -0.043 (0.025) in D.
+It loses significance at five percent.
+
+** Months since the shock
+
+The table lists horizons where the combined shock coefficient's interval excludes zero, using 1.96 standard errors and horizons zero through twelve inclusive.
+
+| Effects                    | Outcome     | A    | B     | C     | D     |
+|----------------------------+-------------+------+-------+-------+-------|
+| Household and market-year  | Welfare     | none | none  | none  | none  |
+|                            | Log outlays | 3-12 |  2-12 |  3-12 |  3-12 |
+| Household                  | Welfare     |   12 | 11-12 | 10-12 | 10-12 |
+|                            | Log outlays | 2-12 |  2-12 |  2-12 |  2-12 |
+
+At twelve months the two-way welfare estimate falls from 0.0070 to 0.0033 (standard error 0.0112).
+The household-only estimate goes from -0.0226 to -0.0254 with the new links and to -0.0272 (0.0111) in D.
+The two-way conclusions in D agree with publication.
+In the separate two-way regressions, 42 of 52 expenditure coefficients are positive and significant at five percent in D, compared with 43 in A and 42 in print.
+Only drought and prices in the interview month are significant for welfare in A and D, both negative.
+The published table also has positive effects for floods at four months and pests at five.
+
+** Does the estimator matter?
+
+On D's 22,743 interviews I also fitted the legacy estimator without a second bootstrap.
+The loadings agree to within \(10^{-9}\).
+The correlation of the two welfare measures is 0.99253, compared with 0.99254 in the prior refresh.
+The root mean square difference is 0.122 standard deviations, and the largest difference is 0.907.
+
+In the annual regressions the legacy welfare estimates are 0.001, 0.030, 0.032 and -0.042 in table order.
+All four intervals cover zero, and the log expenditure estimates agree with D.
+The health estimate, -0.050 (0.025), remains significant at five percent with the legacy estimator.
+All thirteen two-way intervals for the combined effect on welfare cover zero.
+With household effects alone, the legacy intervals exclude zero at seven and nine through twelve months, compared with seven, eleven and twelve months in 0.19.0.
+These are pointwise intervals at overlapping horizons.
+
+* Interviews and links
+
+Both releases have the same 24,561 raw household-wave keys in =sample= across eight waves.
+The number of canonical households falls from 5,844 to 5,744 and the number of singletons falls from 1,020 to 972.
+I found no duplicate raw keys or duplicate canonical household-wave keys.
+The per-wave maps reproduce the country cache exactly, including unchanged numbers.
+On the sampling frame 1,136 labels change, and 2,184 interviews gain or lose a partner.
+Across all pairs of waves, 1,937 links disappear and 2,761 appear.
+
+The following counts refer to the demand fit.
+There are no losses.
+A partner is any other interview assigned to the same household, including one separated by a gap.
+The last two columns use only common interviews.
+
+| Wave    | Published |    A |    D | Added | Label changed | Partners changed |
+|---------+-----------+------+------+-------+---------------+------------------|
+| 2005-06 |      2911 | 2905 | 2905 |     0 |             0 |              100 |
+| 2009-10 |      2760 | 2751 | 2751 |     0 |             0 |              200 |
+| 2010-11 |      2457 | 2450 | 2451 |     1 |             0 |              181 |
+| 2011-12 |      2687 | 2683 | 2684 |     1 |             0 |              258 |
+| 2013-14 |      2974 | 2966 | 2966 |     0 |           238 |              320 |
+| 2015-16 |      3115 | 3112 | 3112 |     0 |           274 |              313 |
+| 2018-19 |      3010 | 3007 | 3008 |     1 |           244 |              254 |
+| 2019-20 |      2877 | 2864 | 2866 |     2 |           256 |              261 |
+| Total   |     22791 |22738 |22743 |     5 |          1012 |             1887 |
+
+Of 1,887 interviews with a change of partners, 893 kept the same label.
+Another 18 changed labels without changing partners.
+On common interviews 1,625 of 50,125 links disappear and 2,266 appear.
+The five additions contribute another 28 links.
+The 2005-06 to 2019-20 overlap rises from 1,178 to 1,213 (published 1,187).
+The 2013-14 to 2019-20 overlap rises from 2,245 to 2,304 (published 2,265).
+The number of fitted households falls from 5,605 to 5,527.
+On common interviews 5,125 histories have identical membership, including nine with a different name.
+The remaining 480 old histories become 402 new histories.
+Of these, 239 old histories divide across two or more new ones and 302 new histories combine interviews from different old ones.
+These two counts can overlap.
+Although 127 fitted labels disappear and 49 appear, no entire history exits the sample or enters from outside it.
+Among common interviews, 90 singletons gain partners and 37 lose their last partner.
+There are 1,009 singletons in A, 956 in B and 955 in D.
+That leaves 21,729 and 21,788 observations in A and D before any further regression-specific exclusions.
+
+** Do we have better links?
+
+There is evidence in favor of the revised matches, particularly in 2013-14.
+I regenerated the 0.21.0 map and the rows in =Uganda/_/evidence/household_links.csv= from the survey inputs.
+Both matched the wheel.
+In 2013-14 the procedure replaces 197 recorded predecessors, drops 17 and adds 32.
+In 2015-16 it replaces 52, drops 10 and adds 55 relative to matching the survey numbers.
+These are decisions on the covers, before selection of one continuing household in a split.
+For the 249 replacements, 1,073 known members came from the chosen households and only 18 from the recorded ones.
+In 236 cases the recorded household supplied nobody.
+This is evidence of greater continuity by the criterion used to select the match.
+It isn't independent validation.
+
+We can make a second comparison without using the roster's criterion.
+Take the same later interview and ask which of two earlier interviews from the same wave it more closely resembles.
+This gives 908 comparisons for 586 distinct later interviews in the fitted sample.
+Hold the recorded region, rural status and standardized welfare at their A values.
+The share agreeing on region goes from 95.7 to 98.2 percent, and that agreeing on rural status from 79.5 to 82.0 percent.
+Neither variable enters the person-based rule.
+
+Restricting attention to adjacent waves gives 165 comparisons, 121 for 2013-14 and 44 for 2015-16.
+The number agreeing on region rises from 158 to 161 and on rural status from 132 to 139.
+The mean absolute welfare gap falls from 0.945 to 0.878 standard deviations, though the gap shrinks in only 81 cases.
+Geographic continuity is a useful check, but households move and welfare changes.
+These counts don't tell us the probability that a match is correct.
+
+There are 10 ties for the largest number of known members in 2013-14 and eight in 2015-16.
+Sixteen retain the recorded match.
+Two select another household using the head-first ordering.
+Fourteen predecessors have two claimants in 2013-14, three in 2015-16, five in 2018-19 and none in 2019-20.
+The library distinguishes the split households with suffixes.
+In 2018-19 file order still determines which claimant continues the original number.
+Nine recorded links in the first two transitions survive with nobody known.
+Of 66 households found only on the 2018-19 farm cover, 57 obtain links, including 14 without a confirmed returning head.
+None of the 57 enters the demand sample in that round.
+
+I excluded the entire histories of tied claimants, competing claimants, replacements supported by just one person, links kept with nobody known, and the one link kept by decision in 2013-14.
+For 2018-19 and 2019-20 I flagged duplicate nonblank predecessor numbers on the household covers.
+This screen omits 94 fitted histories (434 observations).
+It leaves the D demand fit and normalization fixed and repeats the regressions on the remaining rows.
+The annual welfare coefficients in table order are -0.0013, 0.0328, 0.0381 and -0.0423.
+All intervals include zero.
+The expenditure coefficients are 0.0444, 0.1022, 0.0685 and 0.0994, all significant at five percent.
+After these exclusions the combined monthly welfare intervals still cover zero at all horizons with market-year effects and exclude zero at ten through twelve months with household effects alone.
+The two-way expenditure interval first excludes zero at two months, one month earlier than in D.
+This screen doesn't test every possible choice of predecessor.
+
+** What else changed?
+
+Standardized welfare differs between A and B by only \(1.1 \times 10^{-14}\) in root mean square.
+For A and D the correlation is 0.99937, the root mean square difference 0.0354 and the largest absolute difference 0.781.
+No common interview changes region.
+The revised basket has 45 goods instead of 44.
+Chicken enters with 2,543 observations among the common interviews.
+Cooking oil gains 437 observations and two common values change.
+The wheel now recognizes previously discarded unit codes 996 through 999.
+Each added interview has exactly five fitted goods, just above the cutoff of 10 percent of the goods.
+All five had complete characteristics and four goods in the old basket.
+Four gain chicken as a fitted good and one gains cooking oil.
+Each joins a different existing household with between one and seven other interviews.
+Household characteristics change for 67 common interviews, 28 in 2011-12 and 39 in 2013-14.
+At the country table level, income gains 635 observations and 227 common values change.
+
+The 14,557 shock reports have identical counts by household, wave, harmonized shock and onset in B and D.
+There are no duplicate household-wave-shock keys before the paper groups categories.
+Grouping creates 197 repeated household-wave-category-onset rows in each fit.
+The regression counts these reports as in the paper.
+Dropping them as duplicate household matches would change the estimand.
+
+In both releases the library warns of extreme quantities.
+In D the stated weights for 63 unit labels differ from price-based inferences by a factor greater than 1.5.
+The conversions retain the stated weights.
+Cluster codes also change meaning across waves, so I did not use their equality as evidence of household continuity.
+
+The evidence favors the person-based links for tracking households.
+More overlap alone would be unpersuasive.
+The new basket recovers reported acquisitions, but we have no independent validation of all revised amounts or compositions.
+I would use 0.21.0 to follow households, retain the earlier estimates for comparison and report the sensitivity of the monthly results.
+
+** Full joint fit
+
+The independent check on Savio used the same survey files as the previous joint fit.
+Both sets of interviews and the entire record of changes of partners agree with the local audit.
+The two full fits reproduce their respective local expenditures, characteristics, welfare and loadings to within \(5 \times 10^{-14}\) in absolute value.
+I checked index equality and used an absolute tolerance of \(10^{-9}\), omitting the constant column of ones in the full fits.
+I used the same environment across A through D locally.
+Some indirect dependencies differ between the December 14 and December 27 Savio builds, including DVC 3.67.1 and 3.68.0.
+
+The loading bootstrap stopped after 399 draws in D and 456 in A at tolerance 0.001.
+All standard errors are positive and finite.
+Across the 44 common goods the median absolute change in a loading is 0.0033.
+Rice changes most, from 0.6144 to 0.6245.
+The median absolute change in a bootstrap standard error is 0.0019.
+The largest is for maize, from 0.1169 to 0.1330.
+Chicken enters at 0.4426 with a standard error of 0.0469.
+The graph shows one bootstrap standard error on either side.
+The paper reports 41 goods.
+For the common goods the largest change in either the aggregate or the mean budget share is 0.50 percentage points for the aggregate share of matoke in 2019-20.
+The largest shift in mean welfare on the scale used in the density plot is -0.0098 in 2019-20.
+
+In the order drought, floods, pests and adverse prices, the farmgate coefficients are positive for 19, 11, 20 and 20 of 20 goods in both refreshes.
+The paper reports 20, 9, 20 and 20.
+Seven, zero, seven and three intervals exclude zero, compared with twelve, zero, seven and three in print.
+All 80 estimates and their standard errors agree between A and D after aligning the goods.
+The relative price rejection rates are also unchanged at 78.3, 64.6, 52.9 and 58.3 percent, compared with 82, 74, 44 and 53 percent in print.
+
+The unchanged rejection rates mask changes in 67 of the 185 finite test statistics at an absolute tolerance of \(10^{-9}\).
+The drought statistic for cooking oil falls from 15.28 to 13.18.
+No finite statistic crosses either critical value.
+
+There is a qualification about the denominator in both refreshes.
+The relative price script averages the indicator that the absolute statistic exceeds 1.96.
+A missing statistic contributes a zero.
+The numerator is unchanged if we count only goods with finite statistics.
+
+| Shock   | Reject | In script | Finite | Percent of finite |
+|---------+--------+-----------+--------+-------------------|
+| Drought |     47 |        60 |     60 |              78.3 |
+| Floods  |     31 |        48 |     45 |              68.9 |
+| Pests   |     27 |        51 |     48 |              56.3 |
+| Prices  |     21 |        36 |     32 |              65.6 |
+
+I kept the original calculation in the replication.
+The published percentages alone don't identify that paper's treatment of missing statistics.
+
+We have quantities for 44 goods in D, up from 43.
+Restaurant meals lack a usable kilogram series.
+Of the 43 common goods only cooking oil has different coefficients at the printed precision of three decimals.
+For example, its log quantity coefficient for floods rises by 0.486.
+The table gives Spearman correlations across goods between the drought and flood estimates.
+The last column restricts D to the 43 goods in A before ranking.
+
+| Outcome              | Published |     A |     D | D on common goods |
+|----------------------+-----------+-------+-------+-------------------|
+| Amount               |      0.92 | 0.921 | 0.918 |             0.920 |
+| Any positive amount  |      0.91 | 0.921 | 0.919 |             0.920 |
+| Log positive amount  |      0.92 | 0.737 | 0.734 |             0.732 |
+
+The high correlation in log quantities reported in the paper still doesn't replicate.
+The discrepancy predates the new panel links and persists when we exclude chicken from the ranking.
+
+All ten survey figures opened in each set.
+Relative to A, the two monthly plots change at 3.39 percent of pixel positions with market-year effects and 2.62 percent without.
+The welfare density plot changes at 2.00 percent, the farmgate plot at zero and the relative price plot at 4.71 percent.
+The other five plots change dimensions.
+All ten differ in size from the published images.
+The numerical comparisons above are more informative than the pixel counts.
+
+* Verification and reproduction
+
+The local rebuild of A reproduced all 1,145 numbers and all significance marks in the nine archived joint tables.
+The Savio build of D also agrees with the local D tables on all 1,145 numbers and significance marks.
+Against A, D changes 31 of 36 attrition counts, 9 of 117 characteristics entries, 21 of 36 annual entries and 152 of 416 monthly entries.
+One annual and seven monthly significance marks change.
+The four descriptive shock and coping tables agree exactly.
+All 64 between-cluster variance shares agree at printed precision.
+Of the permutation probabilities, 21 change by at most 0.03, changing one mark for health in 2013-14.
+The permutation draws depend on row order even at a fixed seed.
+Against publication, D changes 26 annual entries and 182 monthly entries, with one and 25 changes of significance marks respectively.
+
+The local comparison uses the paper's regression standard errors.
+The point runs omit the loading bootstrap and figures.
+I used Python 3.12.3 on Linux, =requirements-current.txt= at the prior tag, and ligonlibrary 0.2.4.
+The SHA-256 digests of the three wheels follow.
+
+#+begin_example
+f8f75b11fc678584c55fbf12101541211c578b7ec609be2f5300f63ed4aca1b7  lsms_library-0.19.0-py3-none-any.whl
+548c15d6677eb083f196aa84ef270f22f11778e63c9d28dc2781fea9b73182e6  lsms_library-0.21.0-py3-none-any.whl
+b2aa2a86b268e2df8910ef5e75991c5d80fed2e8f0ee3dc3b3b7e8c8f2202768  cfedemands-0.11.1-py3-none-any.whl
+#+end_example
+
+From the root of a clone at =libs/lsms-0.21.0-cfedemands-0.11.1= use Bash with authorized Uganda access, GNU Make, Emacs and unzip.
+If available, set =RAW= to the prior joint run's =survey-joint/dvc-cache= directory.
+Use only trusted locally generated fits.
+The archives, wheel extractions and all survey products stay in private scratch.
+The comparison program is [[file:panel_audit.py][panel_audit.py]].
+To check its treatment of two swapped partners, run the first test below in an environment with pandas and pytest.
+It finds two lost pairs and two gained pairs despite unchanged overlap.
+
+#+begin_src bash :eval never
+set -eu
+umask 077
+repo=$PWD
+runs=$(mktemp -d)
+tag=libs/lsms-0.19.0-cfedemands-0.11.1
+GIT_LFS_SKIP_SMUDGE=1 git archive "$tag" -- . ':!external_data' > "$runs/source.tar"
+git archive published-v1-results build/results | tar -xf - -C "$runs"
+cd "$runs"
+mkdir base published
+cp build/results/*.org published/
+tar -xf source.tar -C base
+make -C base LIBS=current BENCHMARK=0 src_code
+python3.12 -m venv env
+export PATH="$runs/env/bin:$PATH"
+python -m pip install -r base/requirements-current.txt ligonlibrary==0.2.4
+(cd "$repo" && python -m pytest -q tests/test_panel_audit.py)
+for v in 0.19.0 0.21.0
+do
+    python -m pip download --no-deps --only-binary=:all: "lsms_library==$v"
+    unzip -q lsms_library-"$v"-*.whl -d "lib-$v"
+done
+sha256sum *.whl
+u=lsms_library/countries/Uganda/_
+unzip -q lsms_library-0.19.0-*.whl -d lib-link -x "$u/panel_ids.json" "$u/updated_ids.json"
+cp lib-0.21.0/"$u"/{panel_ids,updated_ids}.json lib-link/"$u"/
+export LIBS=current W_ESTIMATOR=default RISKSHARING_SEED=20250118 PYTHONHASHSEED=0
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+export BETWEEN_VARIANCE_WORKERS=1 MPLBACKEND=Agg
+for v in 0.19.0 link 0.21.0
+do
+    cp -r base "$v"
+    (
+        cd "$v"
+        export PYTHONPATH="$PWD:$runs/lib-$v" LSMS_DATA_DIR="$PWD/cache"
+        mkdir cache tables
+        if [[ -n ${RAW:-} ]]; then cp -r "$RAW" cache/dvc-cache; fi
+        cp "$runs/lib-$v/$u/updated_ids.json" .
+        python -c 'import lsms_library as ll; print(ll.__version__, ll.__file__)'
+        sed '/^r.get_beta(compute_se=True/,$d' src/uganda_preferred.py > src/point.py
+        cat >> src/point.py <<'PY'
+r.get_beta(compute_se=False)
+print(len(r.get_w()), len(r.get_beta()))
+r.to_pickle(rgsnfn)
+PY
+        python src/point.py
+        python src/shocks.py
+        for t in attrition household_characteristics effects_of_different_shocks_last_year \
+                 by_month shocks_by_round shocks_by_year shock_affected how_coped between_variance
+        do
+            python "src/$t.py" > "tables/$t.org"
+        done
+    )
+done
+audit="$repo/docs/comparisons/panel_audit.py"
+python "$audit" 0.19.0 link
+python "$audit" 0.19.0 0.21.0 --private-csv interviews.csv
+for ref in published 0.19.0/tables
+do
+    python "$repo/docs/comparisons/compare_results.py" "$ref" 0.21.0/tables
+done
+#+end_src
+
+The optional CSV identifies individual interviews and partners through their earlier and later group labels.
+Keep it private.
+To count divisions and combinations, select rows where =fit_status= is =common=, then take the distinct pairs of =fit_before= and =fit_after=.
+Count the old labels paired with more than one new label and vice versa.
+A pair unique in both directions identifies a history with identical membership.
+For a full fit the original =src/uganda_preferred.py= uses tolerance 0.001.
+Use different directories for those fits.
+Run the regression scripts in separate Python processes.
+The annual script appends Income to a shared list, which spoils a subsequent monthly run in the same interpreter.
+I repeated the monthly regressions in isolation.
+For speed I cached repeated calls to the same fit's =get_Mpdy= and =get_MpMdy= within a calculation.
+The unmodified combined-shock scripts gave identical numerical series in A, B and D.
+The commands above can run without caching.
+
+For C, start from D's retained goods and shocks, and select B's market and household-wave keys.
+Continue in the same shell.
+
+#+begin_src bash :eval never
+cp -r base common
+cp 0.21.0/var/shocks.parquet common/var/
+(
+    cd common
+    export PYTHONPATH="$PWD:$PWD/src:$runs/lib-0.21.0" LSMS_DATA_DIR="$runs/0.21.0/cache"
+    python - <<'PY'
+import cfe
+from welfare import welfare_regression
+old = cfe.read_pickle('../link/var/uganda_preferred.rgsn')
+new = cfe.read_pickle('../0.21.0/var/uganda_preferred.rgsn')
+idx = old.w.index
+assert idx.isin(new.w.index).all()
+fit = welfare_regression(new.y[new.y.index.droplevel('j').isin(idx)], new.d.loc[idx])
+fit.get_beta(compute_se=False)
+assert set(fit.get_w().index) == set(idx)
+fit.to_pickle('var/uganda_preferred.rgsn')
+PY
+    python src/effects_of_different_shocks_last_year.py
+)
+for v in 0.19.0 link common 0.21.0
+do
+    lib=$v
+    if [[ $v == common ]]; then lib=0.21.0; fi
+    (
+        cd "$v"
+        export PYTHONPATH="$PWD:$PWD/src:$runs/lib-$lib" LSMS_DATA_DIR="$runs/$lib/cache"
+        for t in covariate_shocks_by_month covariate_shocks_by_month_one_way
+        do
+            sed '/^fig, ax =/,$d' "src/$t.py" > "$t-series.py"
+            cat >> "$t-series.py" <<'PY'
+print(b.join(se, rsuffix='_se'))
+for k in ['w','c']:
+    print(k, b.index[b[k].abs() > 1.96*se[k]].tolist())
+PY
+            python "$t-series.py"
+        done
+    )
+done
+#+end_src
+
+** Check the legacy estimator
+
+From the point comparison directory create a separate fit with the same inputs as D.
+For the combined monthly series repeat the loop above with =v= set to =legacy-point= and =lib= set to =0.21.0=.
+
+#+begin_src shell :eval never
+cp -r base legacy-point
+cp 0.21.0/var/shocks.parquet legacy-point/var/
+(
+    cd legacy-point
+    export PYTHONPATH="$PWD:$PWD/src:$runs/lib-0.21.0" LSMS_DATA_DIR="$runs/0.21.0/cache"
+    python - <<'PY'
+import cfe
+from welfare import compare_welfare, welfare_regression
+d = cfe.read_pickle('../0.21.0/var/uganda_preferred.rgsn')
+print(compare_welfare(d.y.copy(), d.d.copy()), flush=True)
+r = welfare_regression(d.y.copy(), d.d.copy(), 'legacy')
+r.get_beta(compute_se=False)
+assert r.get_w().index.equals(d.w.index)
+assert (r.beta - d.beta).abs().max() < 1e-9
+r.to_pickle('var/uganda_preferred.rgsn')
+PY
+    python src/effects_of_different_shocks_last_year.py
+)
+#+end_src
+
+** Check the five additions and the common basket
+
+Continuing the point comparison in the same shell, this first block checks the old basket on the five new interviews, before the demand estimator screens the rows.
+It then separates the changes in oil, household controls and chicken on the fixed sample.
+The latter regression uses the four shock series from D, which agree with B on the common keys.
+
+#+begin_src shell :eval never
+(
+    cd link
+    export PYTHONPATH="$PWD:$PWD/src:$runs/lib-link" LSMS_DATA_DIR="$PWD/cache"
+    python - <<'PY'
+from pathlib import Path
+import cfe
+import pandas as pd
+import numpy as np
+a,b=[cfe.read_pickle('../'+v+'/var/uganda_preferred.rgsn') for v in ('link','0.21.0')]
+added=b.w.index.difference(a.w.index)
+assert len(added)==5
+code=Path('src/uganda_preferred.py').read_text().split("if sys.argv[1:]")[0]
+exec(compile(code,'inputs','exec'))
+print('admitted', len(added),'complete d', sum(added.isin(d.index)),'goods in older fit',len(a.beta))
+oldy=y.unstack('j').reindex(index=added,columns=a.beta.index)
+newy=b.y.unstack('j').reindex(added)
+print('old counts',oldy.count(axis=1).tolist(), 'new counts',newy.count(axis=1).tolist())
+print('gained', ((~newy.isna()) & oldy.reindex(columns=newy.columns).isna()).sum().loc[lambda s:s>0].to_dict())
+print('loss',((newy.isna()) & oldy.reindex(columns=newy.columns).notna()).sum().sum())
+print('existing partner counts',a.w.groupby('i').size().reindex(added.get_level_values('i'),fill_value=0).tolist())
+print('added histories',added.get_level_values('i').nunique())
+PY
+)
+(
+    cd common
+    export PYTHONPATH="$PWD:$PWD/src:$runs/lib-0.21.0" LSMS_DATA_DIR="$runs/0.21.0/cache"
+    python - <<'PY'
+import cfe
+import numpy as np
+import pandas as pd
+from welfare import welfare_regression
+from shocks import covariate_shocks, load_shocks, shock_effect, smoothing_regression
+
+b = cfe.read_pickle('../link/var/uganda_preferred.rgsn')
+cfit = cfe.read_pickle('var/uganda_preferred.rgsn')
+y44 = cfit.y[cfit.y.index.get_level_values('j').isin(b.beta.index)]
+print('Changed measurements, 44 goods')
+print((y44 - b.y).abs().gt(1e-9).groupby('j').sum().loc[lambda s:s>0])
+print('Gained, lost', len(y44.index.difference(b.y.index)), len(b.y.index.difference(y44.index)))
+
+def standardize(x):
+    return (x - x.mean()) / x.std()
+
+def annual(fit):
+    fit.get_beta(compute_se=False)
+    w = standardize(fit.get_w())
+    assert set(w.index) == set(b.w.index)
+    assert set(fit.beta.index) in [set(b.beta.index), set(cfit.beta.index)]
+    c = standardize(np.log(np.exp(fit.y).groupby(['i','t','m']).sum()))
+    s = shock_effect(12, load_shocks(), w)[covariate_shocks]
+    W, _, C, _ = smoothing_regression(fit, w, c, s, Mp=True)
+    return pd.DataFrame({'w': W, 'outlay': C})
+
+for label, r in [('B', b), ('Oil', welfare_regression(y44.copy(), b.d.copy())),
+                 ('Controls', welfare_regression(y44.copy(), cfit.d.copy())), ('C', cfit)]:
+    result = annual(r)
+    print(label, len(r.beta), len(r.w))
+    assert len(r.beta) == (45 if label == 'C' else 44)
+    print(result.to_string(float_format='%.8f'),flush=True)
+PY
+)
+#+end_src
+
+** Link evidence and exclusion screen
+
+Run in the private 0.21.0 directory with the same environment as D.
+This uses that wheel's Uganda routines.
+Before adapting it to another release, inspect its methods and evidence schema.
+
+#+begin_src python :eval never
+from pathlib import Path
+import json
+import sys
+
+import lsms_library
+import pandas as pd
+sys.path.insert(0,str(Path(lsms_library.__file__).parent/'countries/Uganda/_'))
+import panel_ids as p
+
+orig = p.link
+ties = []
+
+def audited(h, old, roster, earlier, *args):
+    homes=roster[~roster.guest].copy()
+    homes['source']=homes.person.map(earlier.home)
+    counts=homes.groupby(['household','source']).size()
+    n=counts[counts==counts.groupby('household').transform('max')].groupby(level=0).size()
+    ties.append(set(n[n>1].index))
+    return orig(h,old,roster,earlier,*args)
+
+p.link = audited
+first, second, farm = p.links_2013_14(), p.links_2015_16(), p.farm_cover_links()
+p.link = orig
+u = json.loads(Path('updated_ids.json').read_text())
+assert p.crosswalk(first, second, farm)[1] == u
+evidence = p.evidence(first, second, farm, u).reset_index(drop=True)
+expected = pd.read_csv(p._HERE/'evidence/household_links.csv', dtype=str, keep_default_na=False)
+pd.testing.assert_frame_equal(evidence.astype(str), expected)
+print(evidence.groupby(['round', 'decision']).size())
+drop = set()
+for t, table, tied, col in [('2013-14', first, ties[0], 'household'),
+                            ('2015-16', second, ties[1], 'i')]:
+    print(t, 'ties', len(tied))
+    multi=table.linked_to.ne('') & table.linked_to.duplicated(keep=False)
+    weak=table.decision.isin([p.KEPT_NOBODY,p.KEPT_DECISION]) | (table.decision.eq(p.REPLACED) & table.from_linked.eq(1))
+    for i in table.loc[multi | weak | table.household.isin(tied),col]:
+        drop.add(u[t].get(i,i))
+for t in ['2018-19','2019-20']:
+    name,i,prev=p.Waves[t]
+    d=p._read(t,name)
+    z=d[prev].map(p.format_id)
+    for raw in d.loc[z.notna() & z.ne('') & z.duplicated(keep=False),i].map(p.format_id):
+        drop.add(u[t].get(raw,raw))
+print('candidate histories',len(drop),flush=True)
+
+sys.path.insert(0,'src')
+code=Path('src/effects_of_different_shocks_last_year.py').read_text().split('log_income =')[0]
+exec(compile(code,'annual','exec'))
+keep=~w.index.get_level_values('i').isin(drop)
+print('omitted histories',w[~keep].index.get_level_values('i').nunique(),(~keep).sum(),flush=True)
+for result in smoothing_regression(r,w[keep],c.loc[w[keep].index],S.loc[w[keep].index,covariate_shocks],Mp=True):
+    print(result.to_dict())
+
+events = shocks[shocks.Shock.isin(covariate_shocks)]
+for two_way in [True, False]:
+    estimates = []
+    for horizon in range(13):
+        exposure = any_shock_effect(horizon, events, w[keep])
+        result = smoothing_regression(r, w[keep], c.loc[w[keep].index], exposure, Mp=two_way)
+        estimates.append([float(v) for v in result])
+    results = pd.DataFrame(estimates, columns=['w', 'se_w', 'c', 'se_c'])
+    print('market-year effects', two_way)
+    for k in ['w', 'c']:
+        print(k, results.index[results[k].abs() > 1.96 * results['se_' + k]].tolist())
+    print(results.tail(3))
+#+end_src
+
+** Rebuild the nine tables and ten survey figures
+
+Start a fresh Bash session in the repository root for each full build.
+Set =rev= to =libs/lsms-0.21.0-cfedemands-0.11.1= for D and =libs/lsms-0.19.0-cfedemands-0.11.1= for A.
+The full build uses the joint estimator.
+It doesn't require a PDF, a legacy fit or a new rendering of the separate LSMS-ISA maps and spatial plot.
+
+#+begin_src shell :eval never
+set -euo pipefail
+umask 077
+rev=libs/lsms-0.21.0-cfedemands-0.11.1
+work=$(mktemp -d)
+GIT_LFS_SKIP_SMUDGE=1 git archive "$rev" -- . ':!external_data' | tar -xf - -C "$work"
+cd "$work"
+echo "$work"
+export LSMS_DATA_DIR="$work/cache" LSMS_BUILD_WORKERS=1 MPLBACKEND=Agg
+export BETWEEN_VARIANCE_WORKERS=1 RISKSHARING_SEED=20250118 PYTHONHASHSEED=0
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+mkdir cache
+if [[ -n ${RAW:-} ]]; then cp -r "$RAW" cache/dvc-cache; fi
+uv venv --python 3.12 venv
+py="$work/venv/bin/python"
+uv pip install --python "$py" -r requirements-current.txt ligonlibrary==0.2.4
+uv pip check --python "$py"
+uv pip freeze --python "$py" > versions.txt
+touch venv/.ready
+args=(LIBS=current BENCHMARK=0 W_ESTIMATOR=default VENV_DIR="$work/venv")
+make "${args[@]}" src_code
+"$py" -m pytest -q tests --ignore=tests/test_lsms_library_dvc_paths.py
+"$py" -m pytest -q tests/test_lsms_library_dvc_paths.py </dev/null
+make "${args[@]}" build/var/uganda_preferred.rgsn build/var/shocks.parquet </dev/null
+plots=(beta_estimates w_by_year_joyplot covariate_shocks_by_month
+       covariate_shocks_by_month_one_way agg_shares_and_mean_shares
+       shocks_and_{farmgate_prices,relative_prices,{level,positive,log}_food_quantities})
+targets=()
+for plot in "${plots[@]}"; do targets+=("build/results/figures/$plot.png"); done
+make -j4 "${args[@]}" results "${targets[@]}" </dev/null
+#+end_src
+
+Use =docs/comparisons/compare_results.py= on the two =build/results= directories.
+For the published comparison copy just the top-level Org files and =figures/*.png=, preserving the directory layout.
+For the quantity comparisons read the three =log/shocks_and_*_food_quantities.log= files with =cells= from the same module.
+Keep the entries marked =estimate=, pivot on good and shock and use pandas =corr(method='spearman')=.
+For farmgate prices compare =B= and =SE= just before the call to =coefficient_plot= in the tangled script, aligning each on good and using the script's =CI_scale=.
+In =src/shocks_and_relative_prices.py=, for each series =x= in =DDFs.values()=, compare =(x.abs() > 1.96).mean()= with =(x[np.isfinite(x)].abs() > 1.96).mean()=.
+Align these series on the good before comparing test statistics across releases.
+For the budget shares compare =cfe.estimation.expenditure_shares(exps)= on the matrix used in each plot.
