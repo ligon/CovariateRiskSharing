@@ -29,6 +29,11 @@ For a fixed reference, `published-v1` identifies the source and `published-v1-re
 
 ## Compare newer libraries
 
+The [27 December 2026 comparison](https://github.com/ligon/CovariateRiskSharing/blob/current/docs/comparisons/2026-12-27-uganda-panel.org) uses LSMS Library 0.21.0 and CFEDemands 0.11.1.
+Revised panel links change which interviews belong to the same household.
+The annual results persist, though the monthly estimates are sensitive to the choice of controls.
+Use the [tagged source](https://github.com/ligon/CovariateRiskSharing/tree/libs/lsms-0.21.0-cfedemands-0.11.1) to reproduce this comparison.
+
 The [comparison history](https://github.com/ligon/CovariateRiskSharing/tree/current/docs/comparisons) records how the estimates change with releases of LSMS Library and CFEDemands.
 Each comparison identifies the versions, the changes needed to run the analysis, and the differences in the tables and figures.
 The [first comparison](https://github.com/ligon/CovariateRiskSharing/blob/current/docs/comparisons/2026-12-14-lsms-0.19.0-cfedemands-0.11.1.org) also compares the joint and legacy welfare estimators on the same observations.
